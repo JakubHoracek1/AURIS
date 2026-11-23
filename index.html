@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AURIS — Parfémy VÉLU &amp; KORD</title>
+  <meta name="description" content="AURIS je parfumerie dvou světů: VÉLU, kolekce dámských parfémů, a KORD, kolekce pánských parfémů. Ticho, které zůstane.">
+  <meta name="theme-color" content="#060608">
+  <meta name="color-scheme" content="dark">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="AURIS — Parfémy VÉLU &amp; KORD">
+  <meta property="og:description" content="Dvě kolekce, dva světy. Dámské parfémy VÉLU a pánské parfémy KORD.">
+  <meta property="og:locale" content="cs_CZ">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Jost:wght@300;400;500&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- 3D flakony (Three.js) se načítají jako vylepšení; bez nich zůstanou SVG láhve -->
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    } }
+  </script>
+
+  <script>
+    // Spustí se okamžitě: stav JS + úvodní animace (jen při první návštěvě v relaci)
+    (function () {
+      var h = document.documentElement, intro = true;
+      h.classList.add('js');
+      // Pohyb: výchozí hodnotu bere ze systému (prefers-reduced-motion), uživatel ji může přepnout
+      // tlačítkem v patičce nebo hláškou na začátku. Volba se pamatuje (auris-motion = full | reduced).
+      var pref = null;
+      try { pref = localStorage.getItem('auris-motion'); } catch (e) {}
+      if (/[?&]motion=full/.test(location.search)) pref = 'full';
+      var osReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // Klidný režim se zapíná jen vědomou volbou uživatele (tlačítko v patičce). Systémové nastavení
+      // zde záměrně nevynucujeme, aby se úvodní animace a efekty ukázaly každému návštěvníkovi.
+      var reduced = pref === 'reduced';
+      h.dataset.motionPref = pref || '';
+      if (osReduced) h.classList.add('os-reduced');
+      if (reduced) h.classList.add('reduce-motion');
+      // Úvodní animace se přehraje při každém načtení / reloadu stránky (kromě klidného režimu)
+      if (reduced) intro = false;
+      if (!intro) h.classList.add('no-intro');
+      if (intro) {
+        // Reload vždy začíná nahoře, aby úvod odhalil hero; po dobu animace je scroll zamčený
+        try { history.scrollRestoration = 'manual'; } catch (e) {}
+        window.scrollTo(0, 0);
+        h.classList.add('is-intro');
+      }
+      setTimeout(function () { h.classList.remove('is-intro'); h.classList.add('is-loaded'); }, intro ? 2350 : 80);
+    })();
+  </script>
+</head>
+<body>
+
+  <!-- SVG sprite: ikony a láhve -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="metal" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#77746f"/>
+        <stop offset=".3" stop-color="#f6f5f3"/>
+        <stop offset=".55" stop-color="#c3c0bb"/>
+        <stop offset=".82" stop-color="#85827d"/>
+        <stop offset="1" stop-color="#52504c"/>
+      </linearGradient>
+      <linearGradient id="shine" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#fff" stop-opacity=".5"/>
+        <stop offset=".22" stop-color="#fff" stop-opacity="0"/>
+        <stop offset=".78" stop-color="#000" stop-opacity="0"/>
+        <stop offset="1" stop-color="#000" stop-opacity=".32"/>
+      </linearGradient>
+      <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity=".3"/>
+        <stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+        <stop offset="1" stop-color="#000" stop-opacity=".18"/>
+      </linearGradient>
+      <linearGradient id="onyx" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#34353a"/>
+        <stop offset=".3" stop-color="#101113"/>
+        <stop offset=".7" stop-color="#050505"/>
+        <stop offset="1" stop-color="#2b2c30"/>
+      </linearGradient>
+
+      <symbol id="bottle-velu" viewBox="0 0 200 320">
+        <ellipse cx="100" cy="313" rx="64" ry="5" fill="#000" opacity=".25"/>
+        <rect x="32" y="94" width="136" height="214" rx="46" fill="#fff" fill-opacity=".45" stroke="#fff" stroke-opacity=".9" stroke-width="1.5"/>
+        <rect x="42" y="104" width="116" height="178" rx="36" style="fill:var(--liquid,#efd9d0)"/>
+        <rect x="42" y="104" width="116" height="178" rx="36" fill="url(#shine)"/>
+        <rect x="42" y="104" width="116" height="178" rx="36" fill="url(#fade)"/>
+        <path d="M50 148V244" stroke="#fff" stroke-opacity=".85" stroke-width="4" stroke-linecap="round"/>
+        <path d="M152 150V218" stroke="#fff" stroke-opacity=".35" stroke-width="1.5" stroke-linecap="round"/>
+        <rect x="84" y="76" width="32" height="22" fill="url(#metal)"/>
+        <rect x="68" y="12" width="64" height="68" rx="16" fill="url(#metal)"/>
+        <rect x="68" y="68" width="64" height="2" fill="#000" opacity=".25"/>
+        <path d="M78 22V62" stroke="#fff" stroke-opacity=".7" stroke-width="2" stroke-linecap="round"/>
+        <rect x="76" y="170" width="48" height="62" fill="#fff" fill-opacity=".94"/>
+        <text x="100" y="190" text-anchor="middle" font-size="5.5" letter-spacing="2.6" fill="#44413d" font-family="Jost, sans-serif">AURIS</text>
+        <text x="100" y="213" text-anchor="middle" font-size="15" letter-spacing="1.5" fill="#0a0a0a" font-family="Bodoni Moda, serif">VÉLU</text>
+        <rect x="90" y="222" width="20" height=".6" fill="#44413d"/>
+      </symbol>
+
+      <symbol id="bottle-kord" viewBox="0 0 200 320">
+        <ellipse cx="100" cy="313" rx="64" ry="5" fill="#000" opacity=".4"/>
+        <rect x="38" y="94" width="124" height="214" rx="5" fill="#26282c" fill-opacity=".92" stroke="#5b5d62" stroke-width="1.2"/>
+        <rect x="47" y="103" width="106" height="180" rx="2" style="fill:var(--liquid,#26437a)"/>
+        <rect x="47" y="103" width="106" height="180" rx="2" fill="url(#shine)"/>
+        <rect x="47" y="103" width="106" height="180" rx="2" fill="url(#fade)"/>
+        <rect x="38" y="284" width="124" height="24" fill="#fff" fill-opacity=".08"/>
+        <path d="M54 112V270" stroke="#fff" stroke-opacity=".5" stroke-width="2.5" stroke-linecap="round"/>
+        <rect x="86" y="78" width="28" height="18" fill="url(#metal)"/>
+        <rect x="62" y="10" width="76" height="70" rx="3" fill="url(#onyx)" stroke="#55575c" stroke-width=".8"/>
+        <rect x="62" y="66" width="76" height="7" fill="url(#metal)"/>
+        <path d="M72 18V58" stroke="#fff" stroke-opacity=".22" stroke-width="2" stroke-linecap="round"/>
+        <rect x="64" y="166" width="72" height="76" fill="#0a0a0a" fill-opacity=".92" stroke="#c3c0bb" stroke-width=".6"/>
+        <text x="100" y="188" text-anchor="middle" font-size="5.5" letter-spacing="2.6" fill="#c3c0bb" font-family="Jost, sans-serif">AURIS</text>
+        <text x="100" y="216" text-anchor="middle" font-size="17" letter-spacing="2.5" fill="#f6f5f3" font-family="Bodoni Moda, serif">KORD</text>
+        <rect x="90" y="226" width="20" height=".6" fill="#c3c0bb"/>
+      </symbol>
+
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M16 16l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8Z M9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+      <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></symbol>
+      <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 6h11v10H3z M14 10h4l3 3v3h-7z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><circle cx="7.5" cy="17.5" r="1.8" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="17.5" cy="17.5" r="1.8" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+      <symbol id="i-gift" viewBox="0 0 24 24"><path d="M4 10h16v10H4z M3 7h18v3H3z M12 7v13 M12 7c-1-3-5-3-5-1s3 1 5 1Zm0 0c1-3 5-3 5-1s-3 1-5 1Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+      <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+      <symbol id="i-return" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v4h4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="grain" aria-hidden="true"></div>
+  <div class="preloader" aria-hidden="true">
+    <div class="preloader__panel preloader__panel--l"></div>
+    <div class="preloader__panel preloader__panel--r"></div>
+    <div class="preloader__mist"><i></i><i></i></div>
+    <div class="preloader__inner">
+      <!-- Kapka parfému: obrys se nakreslí a vyplní přechodem -->
+      <svg class="preloader__drop" viewBox="0 0 24 24" focusable="false">
+        <defs><linearGradient id="pre-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3a1a0"/><stop offset="1" stop-color="#9db9ee"/></linearGradient></defs>
+        <path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z" pathLength="80"/>
+      </svg>
+      <span class="preloader__logo"><span style="--i:0">A</span><span style="--i:1">U</span><span style="--i:2">R</span><span style="--i:3">I</span><span style="--i:4">S</span></span>
+      <span class="preloader__sub">VÉLU · KORD</span>
+      <span class="preloader__line"><i></i></span>
+      <span class="preloader__count" id="preloader-count">000</span>
+    </div>
+  </div>
+  <div class="progress" aria-hidden="true"><span></span></div>
+
+  <a class="skip-link" href="#obsah">Přeskočit na obsah</a>
+
+  <p class="announce">Doprava zdarma od 2&nbsp;000&nbsp;Kč <span aria-hidden="true">·</span> Vzorek zdarma ke&nbsp;každé objednávce</p>
+
+  <header class="site-header" id="top">
+    <div class="site-header__inner">
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="hlavni-nav">
+        <span class="menu-toggle__icon" aria-hidden="true"><span></span><span></span></span>
+        <span class="menu-toggle__label">Menu</span>
+      </button>
+
+      <nav class="nav" id="hlavni-nav" aria-label="Hlavní navigace">
+        <ul class="nav__list">
+          <li><a href="#parfemy" data-filter="all">Parfémy</a></li>
+          <li><a href="#parfemy" data-filter="velu">VÉLU</a></li>
+          <li><a href="#parfemy" data-filter="kord">KORD</a></li>
+          <li><a href="#najit">Najít vůni</a></li>
+          <li><a href="#pribeh">Příběh</a></li>
+        </ul>
+      </nav>
+
+      <a class="logo" href="#top" aria-label="AURIS — na začátek stránky">AURIS</a>
+
+      <div class="header-actions">
+        <button class="icon-btn" type="button" id="search-open" aria-haspopup="dialog" aria-label="Hledat parfém" title="Hledat (/)">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <span class="icon-btn__label">Hledat</span>
+        </button>
+        <button class="icon-btn" type="button" id="wish-open" aria-haspopup="dialog" aria-label="Otevřít oblíbené, 0 položek">
+          <svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg>
+          <span class="cart-count" id="wish-count" aria-hidden="true" data-n="0">0</span>
+        </button>
+        <button class="icon-btn" type="button" id="cart-open" aria-haspopup="dialog" aria-label="Otevřít košík, položek: 0">
+          <svg class="icon" aria-hidden="true"><use href="#i-bag"/></svg>
+          <span class="icon-btn__label">Košík</span>
+          <span class="cart-count" id="cart-count" aria-hidden="true">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="obsah">
+
+    <!-- HERO -->
+    <section class="hero" id="uvod" aria-labelledby="hero-title">
+      <h1 class="hero__title" id="hero-title" aria-label="AURIS">
+        <span aria-hidden="true"><span style="--i:0">A</span><span style="--i:1">U</span><span style="--i:2">R</span><span style="--i:3">I</span><span style="--i:4">S</span></span>
+      </h1>
+      <p class="hero__tagline"><span class="hero__tagline-l">Parfumerie</span><span class="hero__tagline-r">Kolekce 2026</span></p>
+
+      <a class="hero__panel hero__panel--velu" href="#parfemy" data-filter="velu" data-cursor="Objevit">
+        <canvas class="hero__canvas" data-bottle="velu" data-liquid="#e8a1a6" aria-hidden="true"></canvas>
+        <span class="hero__bottle"><svg class="bottle" viewBox="0 0 200 320" aria-hidden="true" style="--liquid:#e8a1a6"><use href="#bottle-velu"/></svg></span>
+        <span class="hero__caption">
+          <span class="eyebrow">Dámská kolekce</span>
+          <span class="hero__name">VÉLU</span>
+          <span class="hero__cta">Objevit kolekci <span aria-hidden="true">→</span></span>
+        </span>
+      </a>
+      <a class="hero__panel hero__panel--kord" href="#parfemy" data-filter="kord" data-cursor="Objevit">
+        <canvas class="hero__canvas" data-bottle="kord" data-liquid="#4a72bd" aria-hidden="true"></canvas>
+        <span class="hero__bottle"><svg class="bottle" viewBox="0 0 200 320" aria-hidden="true" style="--liquid:#254b8f"><use href="#bottle-kord"/></svg></span>
+        <span class="hero__caption">
+          <span class="eyebrow">Pánská kolekce</span>
+          <span class="hero__name">KORD</span>
+          <span class="hero__cta">Objevit kolekci <span aria-hidden="true">→</span></span>
+        </span>
+      </a>
+      <!-- Jiskry (canvas, kreslí fx.js) a šipka pro scroll -->
+      <canvas class="dust" data-dust="hero" aria-hidden="true"></canvas>
+      <span class="hero__scroll" aria-hidden="true"></span>
+    </section>
+
+    <!-- BĚŽÍCÍ TEXT -->
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee__track">
+        <span>VÉLU</span><span>Jasmín</span><span>KORD</span><span>Cedr</span><span>VÉLU</span><span>Pižmo</span><span>KORD</span><span>Ambra</span><span>VÉLU</span><span>Růže</span><span>KORD</span><span>Vetiver</span>
+        <span>VÉLU</span><span>Jasmín</span><span>KORD</span><span>Cedr</span><span>VÉLU</span><span>Pižmo</span><span>KORD</span><span>Ambra</span><span>VÉLU</span><span>Růže</span><span>KORD</span><span>Vetiver</span>
+      </div>
+    </div>
+
+    <!-- MANIFEST -->
+    <section class="section manifesto" id="manifest" aria-labelledby="manifest-title">
+      <div class="container container--narrow">
+        <p class="eyebrow reveal">Manifest</p>
+        <h2 class="manifesto__text" id="manifest-title" data-scrub>
+          Vytváříme parfémy, které nekřičí. Zanechávají stopu, kterou si&nbsp;pamatujete dlouho po&nbsp;odchodu.
+        </h2>
+        <p class="manifesto__sub reveal">Dvě značky, jeden rukopis. <em>VÉLU</em> pro ženy, <em>KORD</em> pro&nbsp;muže.</p>
+      </div>
+    </section>
+
+    <!-- PARFÉMY -->
+    <section class="section products" id="parfemy" aria-labelledby="parfemy-title">
+      <div class="container">
+        <header class="section__head">
+          <p class="eyebrow reveal">Parfémy</p>
+          <h2 class="section__title reveal" id="parfemy-title">Vůně, které <em>zůstávají</em></h2>
+        </header>
+
+        <div class="toolbar reveal">
+          <div class="filter" role="group" aria-label="Filtr parfémů">
+            <button class="filter__btn" type="button" data-filter="all" aria-pressed="true">Vše</button>
+            <button class="filter__btn" type="button" data-filter="velu" aria-pressed="false">VÉLU · Dámské</button>
+            <button class="filter__btn" type="button" data-filter="kord" aria-pressed="false">KORD · Pánské</button>
+          </div>
+          <div class="filter" role="group" aria-label="Nálada vůně">
+            <button class="filter__btn" type="button" data-mood="all" aria-pressed="true">Každá nálada</button>
+            <button class="filter__btn" type="button" data-mood="svezi" aria-pressed="false">Svěží</button>
+            <button class="filter__btn" type="button" data-mood="dreva" aria-pressed="false">Dřevitá</button>
+            <button class="filter__btn" type="button" data-mood="hrejiva" aria-pressed="false">Hřejivá</button>
+          </div>
+          <div class="sort">
+            <label for="sort">Řadit</label>
+            <select id="sort">
+              <option value="default">Doporučené</option>
+              <option value="asc">Cena: od nejnižší</option>
+              <option value="desc">Cena: od nejvyšší</option>
+            </select>
+          </div>
+        </div>
+        <p class="visually-hidden" id="filter-status" role="status" aria-live="polite"></p>
+
+        <ul class="grid" id="product-grid">
+
+          <li class="card reveal" data-badge="Bestseller" data-id="aube-doree" data-line="velu" data-mood="svezi" data-name="Aube Dorée" data-descriptor="Zlatý úsvit"
+              data-desc="Svěží bergamot se otevírá do hedvábného jasmínu a pivoňky. Vůně rána, které se nechce skončit."
+              data-top="Bergamot, hruška" data-heart="Jasmín sambac, pivoňka" data-base="Bílé pižmo, vanilka" data-price="2890" data-liquid="#f2bdb4">
+            <div class="card__media card__media--velu">
+              <button class="card__open" type="button" aria-haspopup="dialog" aria-label="Zobrazit detail parfému Aube Dorée">
+                <svg class="bottle" viewBox="0 0 200 320" aria-hidden="true" style="--liquid:#f2bdb4"><use href="#bottle-velu"/></svg>
+              </button>
+              <button class="wish" type="button" aria-pressed="false" aria-label="Přidat Aube Dorée do oblíbených"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+              <button class="card__quick" type="button">Přidat do košíku</button>
+            </div>
+            <div class="card__body">
+              <p class="card__line">VÉLU · Dámský</p>
+              <h3 class="card__name">Aube Dorée</h3>
+              <p class="card__meta">Eau de Parfum · 50&nbsp;ml</p>
+              <p class="card__price">2&nbsp;890&nbsp;Kč</p>
+            </div>
+          </li>
+
+          <li class="card reveal" data-id="rosee-soie" data-line="velu" data-mood="dreva" data-name="Rosée Soie" data-descriptor="Hedvábná růže"
+              data-desc="Damascénská růže pokrytá ranní rosou, zaoblená ibiškem a&nbsp;měkkým santalovým dřevem."
+              data-top="Litchi, růžový pepř" data-heart="Damascénská růže, ibišek" data-base="Santal, pižmo" data-price="3190" data-liquid="#e08a9b">
+            <div class="card__media card__media--velu">
+              <button class="card__open" type="button" aria-haspopup="dialog" aria-label="Zobrazit detail parfému Rosée Soie">
+                <svg class="bottle" viewBox="0 0 200 320" aria-hidden="true" style="--liquid:#e08a9b"><use href="#bottle-velu"/></svg>
+              </button>
+              <button class="wish" type="button" aria-pressed="false" aria-label="Přidat Rosée Soie do oblíbených"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+              <button class="card__quick" type="button">Přidat do košíku</button>
+            </div>
+            <div class="card__body">
+              <p class="card__line">VÉLU · Dámský</p>
+              <h3 class="card__name">Rosée Soie</h3>
+              <p class="card__meta">Eau de Parfum · 50&nbsp;ml</p>
+              <p class="card__price">3&nbsp;190&nbsp;Kč</p>
+            </div>
+          </li>
+
+          <li class="card reveal" data-badge="Novinka" data-badge-new data-id="lune-dambre" data-line="velu" data-mood="hrejiva" data-name="Lune d’Ambre" data-descriptor="Jantarový měsíc"
+              data-desc="Teplá ambra, med a&nbsp;tonka obalené mléčným kokosem. Večerní vůně pro okamžiky bez spěchu."
+              data-top="Mandarinka, šafrán" data-heart="Med, orchidej" data-base="Ambra, tonka, vanilka" data-price="3390" data-liquid="#e7b48b">
+            <div class="card__media card__media--velu">
+              <button class="card__open" type="button" aria-haspopup="dialog" aria-label="Zobrazit detail parfému Lune d’Ambre">
+                <svg class="bottle" viewBox="0 0 200 320" aria-hidden="true" style="--liquid:#e7b48b"><use href="#bottle-velu"/></svg>
+              </button>
+              <button class="wish" type="button" aria-pressed="false" aria-label="Přidat Lune d’Ambre do oblíbených"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+              <button class="card__quick" type="button">Přidat do košíku</button>
+            </div>
+            <div class="card__body">
+              <p class="card__line">VÉLU · Dámský</p>
+              <h3 class="card__name">Lune d’Ambre</h3>
+              <p class="card__meta">Eau de Parfum · 50&nbsp;ml</p>
+              <p class="card__price">3&nbsp;390&nbsp;Kč</p>
+            </div>
+          </li>
+
+          <li class="card reveal" data-badge="Bestseller" data-id="noir-cedre" data-line="kord" data-mood="dreva" data-name="Noir Cèdre" data-descriptor="Černý cedr"
+              data-desc="Suchý cedr z&nbsp;Atlasu, černý pepř a&nbsp;vyčiněná kůže. Elegance bez kompromisů."
+              data-top="Černý pepř, bergamot" data-heart="Cedr, kůže" data-base="Pačuli, dubový mech" data-price="3090" data-liquid="#26437a">
+            <div class="card__media card__media--kord">
+              <button class="card__open" type="button" aria-haspopup="dialog" aria-label="Zobrazit detail parfému Noir Cèdre">
+                <svg class="bottle" viewBox="0 0 200 320" aria-hidden="true" style="--liquid:#26437a"><use href="#bottle-kord"/></svg>
+              </button>
+              <button class="wish" type="button" aria-pressed="false" aria-label="Přidat Noir Cèdre do oblíbených"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+              <button class="card__quick" type="button">Přidat do košíku</button>
+            </div>
+            <div class="card__body">
+              <p class="card__line">KORD · Pánský</p>
+              <h3 class="card__name">Noir Cèdre</h3>
+              <p class="card__meta">Eau de Parfum · 50&nbsp;ml</p>
+              <p class="card__price">3&nbsp;090&nbsp;Kč</p>
+            </div>
+          </li>
+
+          <li class="card reveal" data-id="ambre-nuit" data-line="kord" data-mood="hrejiva" data-name="Ambre Nuit" data-descriptor="Noční ambra"
+              data-desc="Kardamom a&nbsp;tabák, hřejivá ambra a&nbsp;špetka koření. Vůně doutnajícího večera."
+              data-top="Kardamom, zázvor" data-heart="Tabák, skořice" data-base="Ambra, benzoin, tonka" data-price="3290" data-liquid="#92522f">
+            <div class="card__media card__media--kord">
+              <button class="card__open" type="button" aria-haspopup="dialog" aria-label="Zobrazit detail parfému Ambre Nuit">
+                <svg class="bottle" viewBox="0 0 200 320" aria-hidden="true" style="--liquid:#92522f"><use href="#bottle-kord"/></svg>
+              </button>
+              <button class="wish" type="button" aria-pressed="false" aria-label="Přidat Ambre Nuit do oblíbených"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+              <button class="card__quick" type="button">Přidat do košíku</button>
+            </div>
+            <div class="card__body">
+              <p class="card__line">KORD · Pánský</p>
+              <h3 class="card__name">Ambre Nuit</h3>
+              <p class="card__meta">Eau de Parfum · 50&nbsp;ml</p>
+              <p class="card__price">3&nbsp;290&nbsp;Kč</p>
+            </div>
+          </li>
+
+          <li class="card reveal" data-badge="Novinka" data-badge-new data-id="vetiver-royal" data-line="kord" data-mood="svezi" data-name="Vétiver Royal" data-descriptor="Královský vetiver"
+              data-desc="Čistý vetiver, šalvěj a&nbsp;vlhký mech po dešti. Chladná noblesa pro každý den."
+              data-top="Šalvěj, grapefruit" data-heart="Vetiver, geránium" data-base="Dubový mech, cedr, pižmo" data-price="3490" data-liquid="#2c6a5c">
+            <div class="card__media card__media--kord">
+              <button class="card__open" type="button" aria-haspopup="dialog" aria-label="Zobrazit detail parfému Vétiver Royal">
+                <svg class="bottle" viewBox="0 0 200 320" aria-hidden="true" style="--liquid:#2c6a5c"><use href="#bottle-kord"/></svg>
+              </button>
+              <button class="wish" type="button" aria-pressed="false" aria-label="Přidat Vétiver Royal do oblíbených"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+              <button class="card__quick" type="button">Přidat do košíku</button>
+            </div>
+            <div class="card__body">
+              <p class="card__line">KORD · Pánský</p>
+              <h3 class="card__name">Vétiver Royal</h3>
+              <p class="card__meta">Eau de Parfum · 50&nbsp;ml</p>
+              <p class="card__price">3&nbsp;490&nbsp;Kč</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ANATOMIE VŮNĚ (3D, připnutá sekce) -->
+    <section class="anatomy" id="anatomie" aria-labelledby="anat-title">
+      <div class="anatomy__pin">
+        <div class="anatomy__stage">
+          <canvas class="anatomy__canvas" id="anat-canvas" data-bottle="velu" data-liquid="#e8a1a6" aria-hidden="true"></canvas>
+          <div class="anatomy__fallback" aria-hidden="true">
+            <svg class="bottle" viewBox="0 0 200 320" style="--liquid:#f2bdb4"><use href="#bottle-velu"/></svg>
+          </div>
+          <p class="anatomy__counter" aria-hidden="true"><span id="anat-num">01</span> / 03</p>
+        </div>
+
+        <div class="anatomy__text">
+          <p class="eyebrow">Anatomie vůně · Aube Dorée</p>
+          <h2 class="section__title" id="anat-title">Tři akty <em>jedné vůně</em></h2>
+          <ol class="steps" id="anat-steps">
+            <li class="step">
+              <p class="step__label">Hlava · prvních 15 minut</p>
+              <h3 class="step__title">Bergamot, hruška</h3>
+              <p>První dojem. Svěží a&nbsp;světlý, mizí dřív, než ho stihnete popsat.</p>
+            </li>
+            <li class="step">
+              <p class="step__label">Srdce · 15 minut až 3 hodiny</p>
+              <h3 class="step__title">Jasmín sambac, pivoňka</h3>
+              <p>Charakter vůně. Hedvábný květinový akord, který se rozvíjí na kůži.</p>
+            </li>
+            <li class="step">
+              <p class="step__label">Základ · 3 hodiny a déle</p>
+              <h3 class="step__title">Bílé pižmo, vanilka</h3>
+              <p>Stopa, která zůstává. Teplo a&nbsp;hloubka, kterou si pamatujete.</p>
+            </li>
+          </ol>
+          <div class="anatomy__bar" aria-hidden="true"><span></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NAJDĚTE SVOU VŮNI -->
+    <section class="section finder" id="najit" aria-labelledby="finder-title">
+      <div class="container finder__grid">
+        <div class="finder__controls">
+          <p class="eyebrow reveal">Poradce</p>
+          <h2 class="section__title reveal" id="finder-title">Najděte svou <em>vůni</em></h2>
+          <p class="finder__lead reveal">Dvě otázky a doporučíme vám parfém, který k&nbsp;vám sedí.</p>
+
+          <fieldset class="finder__set reveal">
+            <legend>Pro koho je vůně?</legend>
+            <div class="pills">
+              <label class="pill"><input type="radio" name="who" value="velu" checked><span>Pro ni</span></label>
+              <label class="pill"><input type="radio" name="who" value="kord"><span>Pro něj</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="finder__set reveal">
+            <legend>Jakou náladu hledáte?</legend>
+            <div class="pills">
+              <label class="pill"><input type="radio" name="mood" value="svezi" checked><span>Svěží</span></label>
+              <label class="pill"><input type="radio" name="mood" value="dreva"><span>Dřevitá</span></label>
+              <label class="pill"><input type="radio" name="mood" value="hrejiva"><span>Hřejivá</span></label>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="finder__result" id="finder-result" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- CITÁT -->
+    <section class="quote" aria-label="Citát">
+      <canvas class="dust" data-dust="quote" aria-hidden="true"></canvas>
+      <p class="quote__text reveal">Luxus je ticho, které <em>zůstane</em> po&nbsp;vás.</p>
+    </section>
+
+    <!-- PŘÍBĚH -->
+    <section class="section story" id="pribeh" aria-labelledby="pribeh-title">
+      <div class="container story__grid">
+        <div class="story__intro">
+          <p class="eyebrow reveal">Příběh značky</p>
+          <h2 class="section__title reveal" id="pribeh-title">Řemeslo, které nelze <em>uspěchat</em></h2>
+          <p class="story__lead reveal">Každý parfém AURIS vzniká pomalu. Věříme, že luxus není o&nbsp;množství, ale o&nbsp;péči věnované každému detailu.</p>
+        </div>
+
+        <ol class="pillars">
+          <li class="pillar reveal">
+            <span class="pillar__num" aria-hidden="true">01</span>
+            <h3 class="pillar__title">Suroviny</h3>
+            <p>Jasmín z&nbsp;Grasse, cedr z&nbsp;Atlasu, vanilka z&nbsp;Madagaskaru. Každou esenci vybíráme ručně a&nbsp;podle sklizně.</p>
+          </li>
+          <li class="pillar reveal">
+            <span class="pillar__num" aria-hidden="true">02</span>
+            <h3 class="pillar__title">Zrání</h3>
+            <p>Kompozice zrají šest týdnů v&nbsp;tmě, aby se noty propojily do jednoho celku bez ostrých hran.</p>
+          </li>
+          <li class="pillar reveal">
+            <span class="pillar__num" aria-hidden="true">03</span>
+            <h3 class="pillar__title">Flakon</h3>
+            <p>Těžké sklo, kovové víčko a&nbsp;lahev, kterou nebudete chtít vyhodit. Parfém lze doplnit do&nbsp;stejného flakonu.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- OBRYSOVÝ NÁPIS -->
+    <div class="outline-marquee" aria-hidden="true">
+      <div class="outline-marquee__track">
+        <span>Ticho</span><span>které zůstane</span><span>Ticho</span><span>které zůstane</span>
+        <span>Ticho</span><span>které zůstane</span><span>Ticho</span><span>které zůstane</span>
+      </div>
+    </div>
+
+    <!-- AURIS V ČÍSLECH -->
+    <section class="stats" aria-label="AURIS v číslech">
+      <ul class="container stats__grid">
+        <li class="stat reveal"><span class="stat__num"><span data-count="6">6</span></span><span class="stat__label">týdnů zrání</span></li>
+        <li class="stat reveal"><span class="stat__num"><span data-count="32">32</span></span><span class="stat__label">vzácných surovin</span></li>
+        <li class="stat reveal"><span class="stat__num"><span data-count="2">2</span></span><span class="stat__label">kolekce, jeden rukopis</span></li>
+        <li class="stat reveal"><span class="stat__num"><span data-count="100">100</span>&nbsp;%</span><span class="stat__label">cruelty-free</span></li>
+      </ul>
+    </section>
+
+    <!-- SLUŽBY -->
+    <section class="services" aria-label="Naše služby">
+      <ul class="container services__grid">
+        <li class="service reveal"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-truck"/></svg><h3>Doprava zdarma</h3><p>Při nákupu od 2&nbsp;000&nbsp;Kč.</p></li>
+        <li class="service reveal"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-drop"/></svg><h3>Vzorek zdarma</h3><p>Ke každé objednávce vybereme vzorek.</p></li>
+        <li class="service reveal"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-gift"/></svg><h3>Dárkové balení</h3><p>Elegantní krabice a&nbsp;stuha zdarma.</p></li>
+        <li class="service reveal"><svg class="icon icon--lg" aria-hidden="true"><use href="#i-return"/></svg><h3>Vrácení do 30 dnů</h3><p>Nevyhovuje-li vůně, vrátíme peníze.</p></li>
+      </ul>
+    </section>
+
+    <!-- RECENZE -->
+    <section class="section reviews" id="recenze" aria-labelledby="reviews-title">
+      <div class="container container--narrow">
+        <header class="section__head">
+          <p class="eyebrow reveal">Recenze</p>
+          <h2 class="section__title reveal" id="reviews-title">Říkají o <em>AURIS</em></h2>
+        </header>
+        <div class="reviews__stage reveal" id="reviews" role="group" aria-roledescription="karusel" aria-label="Recenze zákazníků" aria-live="off">
+          <figure class="review is-active">
+            <div class="review__stars" aria-label="Hodnocení 5 z 5">★★★★★</div>
+            <blockquote><p>Rosée Soie voní jako ráno po dešti v růžové zahradě. Vydrží celý den a lidi se po mně otáčejí.</p></blockquote>
+            <figcaption><b>Karolína</b> · Praha · VÉLU Rosée Soie</figcaption>
+          </figure>
+          <figure class="review">
+            <div class="review__stars" aria-label="Hodnocení 5 z 5">★★★★★</div>
+            <blockquote><p>Noir Cèdre je přesně ten klidný, drahý parfém, který jsem hledal. Žádný hluk, jen cedr a kůže.</p></blockquote>
+            <figcaption><b>Tomáš</b> · Brno · KORD Noir Cèdre</figcaption>
+          </figure>
+          <figure class="review">
+            <div class="review__stars" aria-label="Hodnocení 5 z 5">★★★★★</div>
+            <blockquote><p>Flakon je těžký jako šperk. Dárkové balení udělalo na přítelkyni obrovský dojem.</p></blockquote>
+            <figcaption><b>Martin</b> · Ostrava · VÉLU Lune d’Ambre</figcaption>
+          </figure>
+          <figure class="review">
+            <div class="review__stars" aria-label="Hodnocení 5 z 5">★★★★★</div>
+            <blockquote><p>Ambre Nuit hřeje jako večer u krbu. Vzorek zdarma mě přesvědčil a dneska mám celý flakon.</p></blockquote>
+            <figcaption><b>Jan</b> · Plzeň · KORD Ambre Nuit</figcaption>
+          </figure>
+        </div>
+        <div class="reviews__nav">
+          <button class="reviews__arrow" type="button" id="rev-prev" aria-label="Předchozí recenze"><span aria-hidden="true">←</span></button>
+          <div class="reviews__dots" id="rev-dots"></div>
+          <button class="reviews__arrow" type="button" id="rev-next" aria-label="Další recenze"><span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section faq" id="faq" aria-labelledby="faq-title">
+      <div class="container container--narrow">
+        <header class="section__head">
+          <p class="eyebrow reveal">Často kladené otázky</p>
+          <h2 class="section__title reveal" id="faq-title">Máte <em>dotaz</em>?</h2>
+        </header>
+        <div class="reveal">
+          <details class="acc" name="faq">
+            <summary>Jak dlouho parfém vydrží na kůži?</summary>
+            <p>Eau de Parfum s&nbsp;vysokou koncentrací esencí vydrží na kůži typicky 6 až 8&nbsp;hodin, na oblečení i&nbsp;déle.</p>
+          </details>
+          <details class="acc" name="faq">
+            <summary>Jaké velikosti flakonů nabízíte?</summary>
+            <p>Každý parfém je k&nbsp;dispozici ve velikostech 30, 50 a&nbsp;100&nbsp;ml. Velikost vyberete v&nbsp;detailu parfému.</p>
+          </details>
+          <details class="acc" name="faq">
+            <summary>Kolik stojí doprava?</summary>
+            <p>Doprava stojí 79&nbsp;Kč. Při nákupu od 2&nbsp;000&nbsp;Kč je zdarma.</p>
+          </details>
+          <details class="acc" name="faq">
+            <summary>Mohu vrátit parfém, který mi nevyhovuje?</summary>
+            <p>Ano. Do 30&nbsp;dnů od doručení můžete vrátit nerozbalené zboží. Peníze vrátíme na účet.</p>
+          </details>
+          <details class="acc" name="faq">
+            <summary>Je AURIS testován na zvířatech?</summary>
+            <p>Ne. AURIS je cruelty-free značka a&nbsp;na zvířatech netestuje.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- NEWSLETTER -->
+    <section class="section newsletter" id="kontakt" aria-labelledby="news-title">
+      <div class="container container--narrow">
+        <p class="eyebrow reveal">Newsletter</p>
+        <h2 class="section__title reveal" id="news-title">Vstupte do <em>světa AURIS</em></h2>
+        <p class="newsletter__lead reveal">Přihlaste se k&nbsp;odběru a&nbsp;získejte kód <strong>AURIS10</strong> na&nbsp;10&nbsp;% slevu první objednávky.</p>
+
+        <form class="form reveal" id="newsletter-form" novalidate>
+          <div class="field">
+            <label class="field__label" for="email">E-mailová adresa</label>
+            <input class="field__input" type="email" id="email" name="email" autocomplete="email" inputmode="email"
+                   placeholder="jmeno@example.cz" required aria-describedby="email-error">
+            <p class="field__error" id="email-error" role="alert"></p>
+          </div>
+          <div class="check">
+            <input type="checkbox" id="consent" name="consent" required aria-describedby="consent-error">
+            <label for="consent">Souhlasím se zpracováním e-mailové adresy za&nbsp;účelem zasílání novinek.</label>
+          </div>
+          <p class="field__error" id="consent-error" role="alert"></p>
+          <button class="btn btn--dark" type="submit"><span>Přihlásit se</span></button>
+          <p class="form__success" id="form-success" role="status" hidden>Děkujeme. Použijte kód AURIS10 v&nbsp;košíku.</p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p class="site-footer__logo" aria-hidden="true">AURIS</p>
+      <div class="site-footer__grid">
+        <div>
+          <h2 class="site-footer__title">Nakupování</h2>
+          <ul>
+            <li><a href="#parfemy" data-filter="all">Všechny parfémy</a></li>
+            <li><a href="#najit">Poradce vůní</a></li>
+            <li><button type="button" class="link-btn" data-open-cart>Košík</button></li>
+            <li><button type="button" class="link-btn" data-open-wish>Oblíbené</button></li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="site-footer__title">Značky</h2>
+          <ul>
+            <li><a href="#parfemy" data-filter="velu">VÉLU — dámské</a></li>
+            <li><a href="#parfemy" data-filter="kord">KORD — pánské</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="site-footer__title">Informace</h2>
+          <ul>
+            <li><a href="#pribeh">Příběh značky</a></li>
+            <li><a href="#kontakt">Newsletter</a></li>
+            <li><a href="#top">Nahoru ↑</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="site-footer__title">Platba a doprava</h2>
+          <p>Platební karta, bankovní převod, dobírka. Zásilkovna a&nbsp;PPL.</p>
+        </div>
+      </div>
+      <div class="site-footer__legal">
+        <p>© <span id="year">2026</span> AURIS. Školní maturitní projekt — značka, produkty a&nbsp;objednávky jsou fiktivní.</p>
+        <button class="motion-toggle" type="button" id="motion-toggle" aria-pressed="true">Animace: <span id="motion-state">zapnuto</span></button>
+      </div>
+    </div>
+  </footer>
+
+  <button class="to-top" type="button" id="to-top" aria-label="Zpět nahoru" hidden><span aria-hidden="true">↑</span></button>
+
+  <!-- DETAIL PARFÉMU -->
+  <dialog class="modal" id="product-dialog" aria-labelledby="dlg-name" data-lenis-prevent>
+    <button class="modal__close icon-btn" type="button" aria-label="Zavřít detail"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <div class="modal__media" id="dlg-media"></div>
+    <div class="modal__body">
+      <p class="eyebrow" id="dlg-line"></p>
+      <h2 class="modal__title" id="dlg-name"></h2>
+      <p class="modal__descriptor" id="dlg-descriptor"></p>
+      <p class="modal__desc" id="dlg-desc"></p>
+      <dl class="notes">
+        <div><dt>Hlava</dt><dd id="dlg-top"></dd></div>
+        <div><dt>Srdce</dt><dd id="dlg-heart"></dd></div>
+        <div><dt>Základ</dt><dd id="dlg-base"></dd></div>
+      </dl>
+      <fieldset class="sizes">
+        <legend>Velikost</legend>
+        <div class="pills" id="dlg-sizes"></div>
+      </fieldset>
+      <p class="modal__price" id="dlg-price"></p>
+      <div class="modal__buttons">
+        <button class="btn btn--dark" type="button" id="dlg-add"><span>Přidat do košíku</span></button>
+        <button class="icon-btn" type="button" id="dlg-wish" aria-pressed="false" aria-label="Oblíbené"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+        <button class="icon-btn" type="button" id="dlg-share" aria-label="Sdílet parfém"><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg></button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- KOŠÍK -->
+  <dialog class="drawer" id="cart" aria-labelledby="cart-title">
+    <div class="drawer__inner">
+      <header class="drawer__head">
+        <h2 id="cart-title">Váš košík</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Zavřít košík"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </header>
+
+      <div class="ship" id="ship">
+        <p id="ship-msg"></p>
+        <div class="ship__bar" role="progressbar" aria-labelledby="ship-msg" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+      </div>
+
+      <div class="drawer__body" data-lenis-prevent>
+        <ul class="lines" id="cart-lines"></ul>
+        <div class="empty" id="cart-empty" hidden>
+          <p class="empty__title">Váš košík je prázdný</p>
+          <p>Objevte naše parfémy a&nbsp;vyberte si vůni, která vás vystihuje.</p>
+          <button class="btn btn--dark" type="button" id="empty-cta"><span>Prohlédnout parfémy</span></button>
+        </div>
+      </div>
+
+      <footer class="drawer__foot" id="cart-foot">
+        <div class="extras">
+          <label class="field__label" for="sample">Vzorek zdarma</label>
+          <select class="field__input" id="sample"></select>
+          <div class="check"><input type="checkbox" id="gift"><label for="gift">Dárkové balení zdarma</label></div>
+        </div>
+        <form class="promo" id="promo-form" novalidate>
+          <label class="visually-hidden" for="promo">Slevový kód</label>
+          <input class="field__input" id="promo" type="text" placeholder="Slevový kód" autocomplete="off" autocapitalize="characters" aria-describedby="promo-msg">
+          <button class="btn btn--outline" type="submit"><span>Použít</span></button>
+        </form>
+        <p class="promo__msg" id="promo-msg" role="status"></p>
+        <dl class="sum">
+          <div><dt>Mezisoučet</dt><dd id="sum-sub"></dd></div>
+          <div id="sum-disc-row" hidden><dt>Sleva</dt><dd id="sum-disc"></dd></div>
+          <div><dt>Doprava</dt><dd id="sum-ship"></dd></div>
+          <div class="sum__total"><dt>Celkem</dt><dd id="sum-total"></dd></div>
+        </dl>
+        <button class="btn btn--dark btn--block" type="button" id="checkout-open"><span>Pokračovat k objednávce</span></button>
+        <p class="drawer__note">Ceny jsou uvedeny včetně DPH.</p>
+      </footer>
+    </div>
+  </dialog>
+
+  <!-- POKLADNA -->
+  <dialog class="modal checkout" id="checkout" aria-labelledby="checkout-title" data-lenis-prevent>
+    <button class="modal__close icon-btn" type="button" data-close aria-label="Zavřít pokladnu"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+
+    <div class="checkout__main" id="checkout-main">
+      <h2 class="modal__title" id="checkout-title">Dokončení objednávky</h2>
+      <p class="checkout__demo">Ukázková pokladna — žádná objednávka se neodesílá a&nbsp;žádné peníze se nestrhávají.</p>
+
+      <form id="checkout-form" novalidate>
+        <fieldset class="co-group">
+          <legend>Kontakt</legend>
+          <div class="field"><label class="field__label" for="co-name">Jméno a příjmení</label>
+            <input class="field__input" id="co-name" type="text" autocomplete="name" required aria-describedby="co-name-error"><p class="field__error" id="co-name-error" role="alert"></p></div>
+          <div class="field"><label class="field__label" for="co-email">E-mail</label>
+            <input class="field__input" id="co-email" type="email" autocomplete="email" inputmode="email" required aria-describedby="co-email-error"><p class="field__error" id="co-email-error" role="alert"></p></div>
+          <div class="field"><label class="field__label" for="co-phone">Telefon <span class="optional">(nepovinné)</span></label>
+            <input class="field__input" id="co-phone" type="tel" autocomplete="tel" inputmode="tel" aria-describedby="co-phone-error"><p class="field__error" id="co-phone-error" role="alert"></p></div>
+        </fieldset>
+
+        <fieldset class="co-group">
+          <legend>Doručovací adresa</legend>
+          <div class="field"><label class="field__label" for="co-street">Ulice a číslo popisné</label>
+            <input class="field__input" id="co-street" type="text" autocomplete="street-address" required aria-describedby="co-street-error"><p class="field__error" id="co-street-error" role="alert"></p></div>
+          <div class="field-row">
+            <div class="field"><label class="field__label" for="co-zip">PSČ</label>
+              <input class="field__input" id="co-zip" type="text" autocomplete="postal-code" inputmode="numeric" required aria-describedby="co-zip-error"><p class="field__error" id="co-zip-error" role="alert"></p></div>
+            <div class="field"><label class="field__label" for="co-city">Město</label>
+              <input class="field__input" id="co-city" type="text" autocomplete="address-level2" required aria-describedby="co-city-error"><p class="field__error" id="co-city-error" role="alert"></p></div>
+          </div>
+        </fieldset>
+
+        <fieldset class="co-group">
+          <legend>Doprava</legend>
+          <div class="options">
+            <label class="option"><input type="radio" name="delivery" value="Zásilkovna" checked><span>Zásilkovna — výdejní místo</span></label>
+            <label class="option"><input type="radio" name="delivery" value="PPL"><span>Kurýr PPL — na adresu</span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="co-group">
+          <legend>Platba</legend>
+          <div class="options">
+            <label class="option"><input type="radio" name="payment" value="Platební karta" checked><span>Platební karta</span></label>
+            <label class="option"><input type="radio" name="payment" value="Bankovní převod"><span>Bankovní převod</span></label>
+            <label class="option"><input type="radio" name="payment" value="Dobírka"><span>Dobírka</span></label>
+          </div>
+        </fieldset>
+
+        <div class="check">
+          <input type="checkbox" id="co-consent" required aria-describedby="co-consent-error">
+          <label for="co-consent">Souhlasím s&nbsp;obchodními podmínkami a&nbsp;zpracováním osobních údajů.</label>
+        </div>
+        <p class="field__error" id="co-consent-error" role="alert"></p>
+
+        <button class="btn btn--dark btn--block" type="submit"><span>Odeslat objednávku</span></button>
+      </form>
+    </div>
+
+    <aside class="checkout__side" id="checkout-side" aria-label="Shrnutí objednávky">
+      <h3 class="checkout__side-title">Shrnutí</h3>
+      <ul class="mini" id="co-lines"></ul>
+      <dl class="sum" id="co-sum"></dl>
+    </aside>
+
+    <div class="checkout__done" id="checkout-done" hidden>
+      <p class="eyebrow">Děkujeme</p>
+      <h2 class="modal__title" id="done-title" tabindex="-1">Objednávka přijata</h2>
+      <p>Číslo objednávky: <strong id="done-number"></strong></p>
+      <p id="done-text"></p>
+      <button class="btn btn--dark" type="button" data-close><span>Pokračovat v nákupu</span></button>
+    </div>
+  </dialog>
+
+  <!-- HLEDÁNÍ -->
+  <dialog class="modal search" id="search" aria-label="Hledání parfémů" data-lenis-prevent>
+    <div class="search__bar">
+      <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+      <label class="visually-hidden" for="search-input">Hledat parfém</label>
+      <input class="search__input" id="search-input" type="search" placeholder="Hledejte vůni, notu, kolekci…" autocomplete="off" spellcheck="false">
+      <button class="icon-btn" type="button" data-close aria-label="Zavřít hledání"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <ul class="search__results" id="search-results"></ul>
+    <p class="search__empty" id="search-empty" hidden>Nic jsme nenašli. Zkuste třeba „cedr“, „jasmín“ nebo „svěží“.</p>
+    <div class="search__foot" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> procházet</span><span><kbd>Enter</kbd> otevřít</span><span><kbd>Esc</kbd> zavřít</span></div>
+  </dialog>
+
+  <!-- OBLÍBENÉ -->
+  <dialog class="drawer" id="wishlist" aria-labelledby="wish-title">
+    <div class="drawer__inner">
+      <header class="drawer__head">
+        <h2 id="wish-title">Oblíbené</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Zavřít oblíbené"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </header>
+      <div class="drawer__body" data-lenis-prevent>
+        <ul class="lines" id="wish-lines"></ul>
+        <div class="empty" id="wish-empty" hidden>
+          <p class="empty__title">Zatím nic v oblíbených</p>
+          <p>Srdíčkem u parfému si ho uložíte na později.</p>
+          <button class="btn btn--dark" type="button" id="wish-cta"><span>Prohlédnout parfémy</span></button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span id="toast-msg"></span>
+    <button class="toast__action" type="button" id="toast-action" hidden>Zobrazit košík</button>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt" crossorigin="anonymous" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" integrity="sha384-Z3REaz79l2IaAZqJsSABtTbhjgOUYyV3p90XNnAPCSHg3EMTz1fouunq9WZRtj3d" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" integrity="sha384-B2WBjDzEjJpYvhmi2UyEn7rektqkf5suS6sNoyyrf0EBAwBHdkiXxIlU0V5Ru2ed" crossorigin="anonymous" defer></script>
+  <script src="js/main.js" defer></script>
+  <script src="js/fx.js" defer></script>
+</body>
+</html>

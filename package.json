@@ -1,0 +1,12 @@
+{
+  "name": "auris",
+  "version": "1.0.0",
+  "description": "AURIS — parfumerie VÉLU & KORD (školní maturitní projekt)",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx serve . -l 3000",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "npx serve . -l 3000"
+  },
+  "private": true
+}
