@@ -1,6 +1,6 @@
-# AURIS — parfumerie VÉLU & KORD
+# AURIS — parfumerie VÉLU, KORD & LUMEN
 
-Školní maturitní projekt: webový obchod s parfémy dvou kolekcí, **VÉLU** (dámské) a **KORD** (pánské).
+Školní maturitní projekt: webový obchod s parfémy tří kolekcí, **VÉLU** (dámské), **KORD** (pánské) a **LUMEN** (unisex).
 Značka, produkty a objednávky jsou fiktivní, žádná objednávka se neodesílá.
 
 ## Spuštění
@@ -13,9 +13,14 @@ Web poběží na http://localhost:3000 (statický web, server `serve`).
 
 ## Co web umí
 
-- úvodní animace při každém načtení, plynulý scroll (Lenis), animace při scrollu (GSAP + ScrollTrigger)
-- 3D flakony (Three.js): hero, připnutá sekce „Anatomie vůně“ a otočný detail produktu
-- katalog s filtrem kolekce a nálady, řazením podle ceny, přepínačem velikosti 30/50/100 ml
+- 16 parfémů ve třech kolekcích a třech druzích: Eau de Toilette, Eau de Parfum a Extrait de Parfum
+- katalog s filtrem kolekce, nálady (svěží, květinová, dřevitá, hřejivá) a druhu, řazením (cena, název, novinky)
+  a přepínačem velikosti 30/50/100 ml
+- **Ateliér**: složení vlastního parfému (hlava, srdce, základ, flakon, koncentrace, rytina na skle) se živým náhledem,
+  tlačítkem „Překvap mě“ a přidáním do košíku
+- detail parfému s 3D flakonem (otáčení tažením), intenzitou, výdrží a doporučenými vůněmi
+- poradce vůní (pro koho, nálada, síla) s hlavním doporučením a dvěma alternativami
+- úvodní animace, plynulý scroll (Lenis), animace při scrollu (GSAP + ScrollTrigger), 3D flakony (Three.js)
 - hledání (klávesa `/`), oblíbené, košík se slevovým kódem `AURIS10`, vzorek zdarma, dárkové balení
 - ukázková pokladna s validací formuláře, odkazy na produkt (`#produkt=noir-cedre`)
 - recenze, číselný pás, FAQ, newsletter, tmavé téma, přístupnost (klávesnice, ARIA, klidný režim animací)
@@ -24,10 +29,28 @@ Web poběží na http://localhost:3000 (statický web, server `serve`).
 
 | Soubor | Obsah |
 | --- | --- |
-| `index.html` | struktura stránky, SVG sprite, dialogy |
+| `index.html` | struktura stránky, SVG sprite (ikony a flakony), dialogy |
 | `css/style.css` | styly (tokeny, komponenty, téma, animace, responzivita) |
-| `js/main.js` | logika obchodu: katalog, košík, pokladna, hledání, oblíbené |
+| `js/catalog.js` | **data**: kolekce, druhy, nálady, parfémy a složky pro Ateliér |
+| `js/main.js` | logika obchodu: katalog, filtry, košík, pokladna, hledání, oblíbené, poradce, Ateliér |
 | `js/fx.js` | efekty: GSAP, Lenis, jiskry, 3D scény |
-| `js/bottle3d.js` | model 3D flakonu (Three.js) |
+| `js/bottle3d.js` | model 3D flakonu (Three.js) pro všechny tři kolekce |
+
+## Jak přidat parfém
+
+Do pole `PRODUCTS` v `js/catalog.js` přidejte jeden objekt, například:
+
+```js
+{ id: 'muj-parfem', line: 'velu', type: 'edp', mood: 'kvetinova', name: 'Můj parfém', descriptor: 'Krátký podtitul',
+  desc: 'Popis vůně.', top: 'Bergamot, hruška', heart: 'Růže', base: 'Pižmo', price: 2990, liquid: '#e8a1a6', intensity: 3 },
+```
+
+- `line`: `velu` | `kord` | `lumen`
+- `type`: `edt` | `edp` | `extrait`
+- `mood`: `svezi` | `kvetinova` | `dreva` | `hrejiva`
+- `price` je cena za 50 ml (30 ml a 100 ml se dopočítají), `intensity` je 1 až 5
+- nepovinně `badge: 'Novinka'` a `isNew: true`
+
+Karta, hledání, poradce, nabídka vzorků i detail se vytvoří automaticky.
 
 Knihovny (GSAP, Lenis, Three.js, písma) se načítají z CDN; bez nich web zůstane funkční s SVG flakony.

@@ -33,6 +33,9 @@
   // 3D flakony fungují i bez GSAP
   init3D().catch((err) => console.warn('3D flakony nejsou k dispozici:', err));
   initProduct3D().catch((err) => console.warn('3D detail produktu není k dispozici:', err));
+  // Produktové fotky pro katalog se vyrenderují z 3D modelu až po načtení stránky (nebrzdí úvod)
+  const startShots = () => setTimeout(() => initShots().catch((err) => console.warn('Fotky flakonů nejsou k dispozici:', err)), 600);
+  if (document.readyState === 'complete') startShots(); else window.addEventListener('load', startShots, { once: true });
 
   if (!window.gsap || !window.ScrollTrigger) { showEverything(); return; }
   try { init(); } catch (err) { console.error(err); showEverything(); }
@@ -137,8 +140,9 @@
     /* --- Po změně filtru: karty se plynule vynoří a přepočítají se pozice scrollu --- */
     document.addEventListener('auris:filter', () => {
       const visible = $$('.card').filter((c) => !c.hidden);
-      gsap.fromTo(visible, { autoAlpha: 0, y: reduce ? 0 : 60 }, { autoAlpha: 1, y: 0, duration: 1.1, ease: 'expo.out', stagger: 0.09, overwrite: true });
       ScrollTrigger.refresh();
+      if (!visible.length) return;   // prázdný výsledek filtru: není co animovat
+      gsap.fromTo(visible, { autoAlpha: 0, y: reduce ? 0 : 60 }, { autoAlpha: 1, y: 0, duration: 1.1, ease: 'expo.out', stagger: 0.09, overwrite: true });
     });
 
     /* --- Hero: paralaxa při scrollu --- */
@@ -154,25 +158,8 @@
       scrollTrigger: { trigger: '.site-footer', start: 'top 85%', once: true },
     });
 
-    /* --- Běžící pruh reagující na rychlost scrollu --- */
-    const track = $('.marquee__track');
-    if (track && !reduce) {
-      html.classList.add('marquee-js');
-      let x = 0; let vel = 0; let skewCur = 0; let hover = false;
-      const marquee = $('.marquee');
-      marquee.addEventListener('pointerenter', () => { hover = true; });
-      marquee.addEventListener('pointerleave', () => { hover = false; });
-      if (lenis) lenis.on('scroll', ({ velocity }) => { vel = velocity; });
-      gsap.ticker.add((_, dt) => {
-        const half = track.scrollWidth / 2;
-        const speed = hover ? 0 : 60 + Math.abs(vel) * 25;
-        x -= (speed * dt) / 1000;
-        if (x <= -half) x += half;
-        skewCur += (Math.max(Math.min(-vel * 0.9, 9), -9) - skewCur) * 0.1;
-        track.style.transform = `translate3d(${x}px,0,0) skewX(${skewCur.toFixed(2)}deg)`;
-        vel *= 0.92;
-      });
-    }
+    /* Běžící pruhy s názvy jedou nonstop stálou rychlostí čistě přes CSS animaci
+       (dřív se horní pruh při scrollu prudce zrychloval a při najetí myší zastavoval). */
 
     /* --- Magnetická tlačítka + náklon karet --- */
     if (finePointer && !reduce) {
@@ -188,27 +175,33 @@
       });
 
       $$('.card__media').forEach((media) => {
-        const bottle = $('.bottle', media);
+        // Flakon se hledá až při pohybu: SVG se později vymění za produktovou fotku
         media.addEventListener('pointermove', (e) => {
+          const bottle = $('.bottle', media);
+          const photo = bottle.tagName === 'IMG';   // fotka = jen jemný náklon, aby nepůsobila jako kartička
           const r = media.getBoundingClientRect();
           // Pozice kurzoru pro světelný odlesk (CSS .card__media::after)
           media.style.setProperty('--sx', `${e.clientX - r.left}px`);
           media.style.setProperty('--sy', `${e.clientY - r.top}px`);
           const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
           const ny = ((e.clientY - r.top) / r.height) * 2 - 1;
-          gsap.to(bottle, { rotateY: nx * 16, rotateX: -ny * 10, y: -10, scale: 1.06, transformPerspective: 700, duration: 0.7, ease: 'power3.out', overwrite: 'auto' });
+          gsap.to(bottle, photo
+            ? { rotateY: nx * 4, rotateX: -ny * 3, x: nx * -6, y: ny * -4, scale: 1.05, transformPerspective: 900, duration: 0.8, ease: 'power3.out', overwrite: 'auto' }
+            : { rotateY: nx * 16, rotateX: -ny * 10, y: -10, scale: 1.06, transformPerspective: 700, duration: 0.7, ease: 'power3.out', overwrite: 'auto' });
         });
-        media.addEventListener('pointerleave', () => gsap.to(bottle, { rotateY: 0, rotateX: 0, y: 0, scale: 1, duration: 1.1, ease: 'elastic.out(1,.6)', overwrite: 'auto' }));
+        media.addEventListener('pointerleave', () => gsap.to($('.bottle', media), { rotateY: 0, rotateX: 0, x: 0, y: 0, scale: 1, duration: 1.1, ease: 'elastic.out(1,.6)', overwrite: 'auto' }));
       });
     }
 
     /* --- Let láhve do košíku --- */
     document.addEventListener('auris:add', (e) => {
       if (reduce || $('dialog[open]')) return;
-      const src = $(`.card[data-id="${e.detail.id}"] .card__open .bottle`);
+      const src = e.detail.source;
       const dest = $('#cart-open .icon');
-      if (!src || !dest) return;
+      if (!src || !dest || !src.isConnected) return;
       const a = src.getBoundingClientRect(); const b = dest.getBoundingClientRect();
+      // Flakon musí být vidět (skrytá karta nebo prvek mimo obrazovku by letěl odnikud)
+      if (!a.width || a.bottom < 0 || a.top > window.innerHeight) return;
       const clone = src.cloneNode(true);
       Object.assign(clone.style, { position: 'fixed', left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px`, zIndex: 3000, pointerEvents: 'none', margin: 0, transform: 'none' });
       document.body.appendChild(clone);
@@ -219,6 +212,19 @@
         .to(clone, { y: dy, duration: 0.95, ease: 'power3.out' }, 0)
         .to(clone, { scale: 0.1, opacity: 0.2, duration: 0.95, ease: 'power2.inOut' }, 0);
     });
+
+    /* --- LUMEN: tři flakony se vynoří postupně a jemně se rozestoupí při scrollu --- */
+    const lumenBottles = $$('.lumen__bottles .bottle');
+    if (lumenBottles.length) {
+      gsap.fromTo(lumenBottles, { autoAlpha: 0, y: reduce ? 0 : 120 }, {
+        autoAlpha: 1, y: 0, duration: reduce ? 1 : 1.6, ease: 'expo.out', stagger: 0.15,
+        scrollTrigger: { trigger: '.lumen', start: 'top 75%', once: true },
+      });
+      if (!reduce) {
+        gsap.to(lumenBottles[0], { xPercent: -14, rotate: -6, ease: 'none', scrollTrigger: { trigger: '.lumen', start: 'top bottom', end: 'bottom top', scrub: true } });
+        gsap.to(lumenBottles[2], { xPercent: 14, rotate: 6, ease: 'none', scrollTrigger: { trigger: '.lumen', start: 'top bottom', end: 'bottom top', scrub: true } });
+      }
+    }
 
     /* --- Anatomie vůně: připnutá scroll scéna --- */
     const anat = $('#anatomie');
@@ -334,19 +340,23 @@
       canvas.setAttribute('aria-hidden', 'true');
       stage.appendChild(canvas);   // musí být v DOM, aby měl velikost
       const bottle = await createBottle(canvas, { line: p.line, liquid: p.liquid });
-      return { canvas, bottle };
+      return { canvas, bottle, line: p.line };
     };
 
     document.addEventListener('auris:product', async (e) => {
       const { product: p, media } = e.detail;
       const mine = ++token;
       try {
+        // Přepnutí na parfém jiné kolekce (doporučené vůně): předchozí 3D scénu zastavit a odpojit
+        if (active && active.line !== p.line) { active.bottle.stop(); active.canvas.remove(); active = null; }
         cache[p.line] = cache[p.line] || build(p);
         const entry = await cache[p.line];
         if (mine !== token || !dlg.open) return;
         media.appendChild(entry.canvas);
         const { bottle } = entry;
         bottle.setLiquid(p.liquid);
+        const type = window.AURIS?.TYPES[p.type];
+        if (type) bottle.setLabelType(type.name.toUpperCase());
         bottle.setLayout({ fill: 0.6, centerY: 0.52 });
         bottle.state.auto = true;
         spin = 0; bottle.setSpin(0); bottle.setIntro(0);
@@ -372,8 +382,40 @@
       active.bottle.setSpin(spin);
     });
     const stop = () => { dragging = false; };
+    stage.addEventListener('lostpointercapture', stop);
     stage.addEventListener('pointerup', stop);
     stage.addEventListener('pointercancel', stop);
+  }
+
+  /* ------------------------------------------------------------------------
+     Produktové fotky: každý parfém se jednou vyrenderuje realistickým 3D modelem
+     (správná barva tekutiny i druh na štítku) a obrázek nahradí ploché SVG v katalogu,
+     poradci, hledání, košíku i oblíbených. Na kolekci stačí jedna 3D scéna, ta se po
+     vyfocení hned uvolní (16 živých 3D scén by prohlížeč neutáhl).
+     ------------------------------------------------------------------------ */
+  async function initShots() {
+    const catalog = window.AURIS;
+    if (!catalog || !hasWebGL()) return;
+    const { createBottle } = await import('./bottle3d.js');
+    const shots = (window.aurisShots = window.aurisShots || {});
+    const size = { w: 720, h: 810 };   // poměr stran karty 4 : 4,5
+    for (const line of Object.keys(catalog.LINES)) {
+      // Seřadit podle druhu: štítek se pak přegeneruje jen při změně druhu
+      const items = catalog.PRODUCTS.filter((p) => p.line === line).sort((a, b) => a.type.localeCompare(b.type));
+      if (!items.length) continue;
+      const canvas = document.createElement('canvas');
+      const bottle = await createBottle(canvas, { line, liquid: items[0].liquid, size });
+      bottle.setLayout({ fill: 0.64, centerY: 0.47 });
+      for (const p of items) {
+        bottle.setLiquid(p.liquid);
+        bottle.setLabelType(catalog.TYPES[p.type].name.toUpperCase());
+        const blob = await bottle.snapshot({ spin: -0.28 });
+        if (blob) shots[p.id] = URL.createObjectURL(blob);
+        await new Promise((r) => setTimeout(r, 16));   // nechat prohlížeč mezi snímky vykreslit stránku
+      }
+      bottle.dispose();
+      document.dispatchEvent(new CustomEvent('auris:shots', { detail: { line } }));
+    }
   }
 
   /* ------------------------------------------------------------------------

@@ -252,8 +252,7 @@ html.is-intro, html.is-intro body { overflow: hidden; }
 
 /* Běžící text */
 .marquee { overflow: hidden; background: var(--ink); color: var(--white); padding-block: 1.1rem; }
-.marquee__track { display: flex; width: max-content; animation: marquee 50s linear infinite; }
-.marquee:hover .marquee__track { animation-play-state: paused; }
+.marquee__track { display: flex; width: max-content; animation: marquee 32s linear infinite; will-change: transform; }
 .marquee span {
   font-family: var(--font-display); font-size: clamp(1.1rem, 2vw, 1.5rem); letter-spacing: .28em; text-transform: uppercase; padding-inline: 1.75rem;
   display: inline-flex; align-items: center; gap: 3.5rem; white-space: nowrap;
@@ -565,7 +564,7 @@ dialog.is-closing::backdrop { animation: fade-out .35s var(--ease) both; }
   .menu-toggle__label { display: none; }
 
   .nav {
-    position: fixed; inset: calc(var(--header-h) + 1px) 0 0 0; display: grid; place-items: center; background: var(--white);
+    position: fixed; inset: var(--nav-top, calc(var(--header-h) + 1px)) 0 0 0; display: grid; place-items: center; background: var(--white);
     clip-path: inset(0 0 100% 0); visibility: hidden; transition: clip-path .7s var(--ease-in-out), visibility .7s;
   }
   .nav.is-open { clip-path: inset(0); visibility: visible; }
@@ -670,7 +669,6 @@ html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-stopped { overflow: hidden; }
 [data-lenis-prevent] { overscroll-behavior: contain; }
 .gsap-on .reveal { transition: none; }
-.marquee-js .marquee__track { animation: none; will-change: transform; }
 .fx-on .card__open .bottle { transition: none; }
 .fx-on .card__media:hover .bottle { transform: none; }
 .fx-on .card__open { perspective: 800px; }
@@ -1042,7 +1040,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .78); }
 
 /* Obrysový běžící nápis mezi sekcemi */
 .outline-marquee { overflow: hidden; background: #050507; padding-block: clamp(1.5rem, 4vw, 3rem); border-block: 1px solid var(--line); }
-.outline-marquee__track { display: flex; width: max-content; animation: marquee 60s linear infinite reverse; }
+.outline-marquee__track { display: flex; width: max-content; animation: marquee 34s linear infinite reverse; will-change: transform; }
 .outline-marquee span {
   display: inline-flex; align-items: center; gap: clamp(2rem, 5vw, 4rem); padding-right: clamp(2rem, 5vw, 4rem); white-space: nowrap;
   font-family: var(--font-display); font-size: clamp(3rem, 10vw, 9rem); line-height: 1.1; letter-spacing: .02em; text-transform: uppercase;
@@ -1268,3 +1266,172 @@ dialog::backdrop { background: rgba(0, 0, 0, .78); }
   .checkout[open] { background: var(--surface); }
   .checkout__side { position: static; background: #0b0b10; }
 }
+
+/* ==========================================================================
+   9h. KOLEKCE LUMEN, DRUHY PARFÉMŮ, ATELIÉR, DETAIL A PORADCE
+   ========================================================================== */
+:root { --gold: #d9c08a; }
+
+/* LUMEN: zlatavé pozadí všude, kde se zobrazuje flakon */
+.card__media--lumen, .fr__media--lumen, .modal__media.is-lumen, .line__media--lumen { background: radial-gradient(ellipse at 50% 75%, #5a4520, #0a0805); }
+.card[data-line="lumen"] .card__line { color: var(--gold); }
+.card[data-line="lumen"]:hover .card__name { color: var(--gold); }
+
+/* Menu: na středně širokých obrazovkách se kolekce schovají (jsou ve filtru) */
+@media (min-width: 861px) and (max-width: 1180px) { .nav__sub { display: none; } }
+
+/* Karta: druh parfému jako štítek */
+.card__line { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.card__type { padding: .05rem .5rem; border: 1px solid var(--line); font-size: .6rem; letter-spacing: .18em; color: var(--muted); }
+
+/* Panel filtrů */
+.toolbar__selects { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; }
+.results-count { margin: -1.25rem 0 1.75rem; font-size: .72rem; font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+.grid-empty { display: grid; justify-items: center; gap: 1rem; padding: clamp(3rem, 8vw, 5rem) 1.5rem; text-align: center; color: var(--muted); border: 1px dashed var(--line); }
+.grid-empty__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: .5rem; }
+@media (max-width: 560px) { .toolbar__selects { flex-direction: column; } }
+
+/* Sekce LUMEN */
+.lumen {
+  --accent: var(--gold); position: relative; overflow: hidden; padding-block: var(--space-section);
+  background: radial-gradient(50% 70% at 25% 50%, rgba(217, 192, 138, .22), transparent 70%), radial-gradient(40% 50% at 90% 10%, rgba(227, 161, 160, .1), transparent 70%), #0a0806;
+  border-block: 1px solid var(--line);
+}
+.lumen__grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 6vw, 6rem); align-items: center; }
+.lumen__bottles { position: relative; display: flex; justify-content: center; align-items: flex-end; min-height: 380px; }
+.lumen__bottles .bottle { width: min(28%, 170px); filter: drop-shadow(0 30px 30px rgba(0, 0, 0, .5)); }
+.lumen__bottles .bottle:nth-child(1) { translate: 18% 6%; rotate: -4deg; }
+.lumen__bottles .bottle:nth-child(2) { z-index: 2; width: min(36%, 220px); }
+.lumen__bottles .bottle:nth-child(3) { translate: -18% 6%; rotate: 4deg; }
+.lumen__text { display: grid; gap: 1.25rem; justify-items: start; }
+.lumen__text .section__title em { color: var(--gold); }
+.lumen__lead { color: var(--muted); max-width: 46ch; font-size: 1.1rem; }
+.lumen .btn--light { --btn-bg: var(--gold); --btn-fg: #14100a; --sweep: var(--text); --sweep-fg: #07070a; border-color: var(--gold); }
+@media (max-width: 860px) {
+  .lumen__grid { grid-template-columns: 1fr; }
+  .lumen__bottles { min-height: 0; padding-top: 1rem; }
+}
+
+/* Poradce: hlavní doporučení + dvě alternativy */
+.finder__result { display: block; min-height: 0; }
+.fr__main { display: grid; grid-template-columns: 1fr 1fr; min-height: 380px; }
+.fr__alts { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding: 1rem; border-top: 1px solid var(--line); }
+.fr__alts-title { grid-column: 1 / -1; font-size: .68rem; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; color: var(--muted); }
+.finder__result.is-swap .fr__alts { animation: fade-up .7s var(--ease) .1s both; }
+@media (max-width: 860px) { .fr__main { grid-template-columns: 1fr; min-height: 0; } }
+@media (max-width: 560px) { .fr__alts { grid-template-columns: 1fr; } }
+
+/* Malé tlačítko s flakonem (doporučené vůně v detailu a v poradci) */
+.rel { display: grid; grid-template-columns: 48px 1fr; gap: .7rem; align-items: center; width: 100%; padding: .4rem; text-align: left; border: 1px solid var(--line); transition: border-color .35s var(--ease), background-color .35s var(--ease); }
+.rel:hover, .rel:focus-visible { border-color: var(--text); background: var(--surface-2); }
+.rel .line__media { padding: .2rem; }
+.rel b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1rem; line-height: 1.2; }
+.rel small { display: block; font-size: .74rem; color: var(--muted); line-height: 1.35; }
+
+/* Detail produktu: druh, intenzita, výdrž, doporučení */
+.modal__type { font-size: .7rem; font-weight: 500; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+.meters { display: flex; flex-wrap: wrap; gap: .75rem 2.5rem; }
+.meter { display: grid; gap: .35rem; }
+.meter dt { font-size: .68rem; font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+.meter dd { font-size: .95rem; }
+.meter__bar { display: inline-flex; gap: 4px; padding-block: .55rem; }
+.meter__bar i { width: 20px; height: 4px; background: rgba(255, 255, 255, .16); }
+.meter__bar i.on { background: linear-gradient(90deg, var(--rose), var(--sky)); }
+.related { width: 100%; padding-top: 1rem; border-top: 1px solid var(--line); }
+.related__title { font-size: .68rem; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; color: var(--muted); }
+.related__list { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-top: .75rem; }
+@media (max-width: 1024px) { .related__list { grid-template-columns: 1fr; } }
+
+/* Rytina na skle (Ateliér a košík) */
+.engrave {
+  font-family: var(--font-display); font-style: italic; font-size: 10px; letter-spacing: .5px;
+  fill: rgba(255, 255, 255, .9); paint-order: stroke; stroke: rgba(0, 0, 0, .28); stroke-width: .7px;
+}
+
+/* Ateliér */
+.atelier { background: radial-gradient(50% 50% at 15% 30%, rgba(227, 161, 160, .12), transparent 70%), radial-gradient(45% 50% at 90% 80%, rgba(217, 192, 138, .1), transparent 70%), #08080b; }
+.atelier::before {
+  content: ""; position: absolute; top: 0; left: 50%; width: min(100% - var(--gutter) * 2, var(--container)); height: 1px; translate: -50% 0;
+  background: linear-gradient(90deg, transparent, rgba(227, 161, 160, .4), rgba(217, 192, 138, .4), transparent);
+}
+.atelier { position: relative; }
+.atelier__lead { margin: 1.25rem auto 0; max-width: 56ch; color: var(--muted); }
+.atelier__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: clamp(2rem, 5vw, 5rem); align-items: start; }
+.atelier__preview { position: sticky; top: calc(var(--header-h) + 1.5rem); display: grid; gap: 1.5rem; }
+.atelier__stage {
+  --aura: #e8c08f; position: relative; display: grid; place-items: center; aspect-ratio: 4 / 4.4; overflow: hidden;
+  border: 1px solid var(--line); background: radial-gradient(ellipse at 50% 75%, #5c2638, #0a0508);
+}
+.atelier__stage.is-kord { background: radial-gradient(ellipse at 50% 75%, #1b3a75, #030509); }
+.atelier__stage.is-lumen { background: radial-gradient(ellipse at 50% 75%, #5a4520, #0a0805); }
+.atelier__aura { position: absolute; left: 50%; top: 55%; width: 70%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle, var(--aura), transparent 65%); opacity: .45; filter: blur(30px); }
+.atelier__bottle { position: relative; width: min(46%, 230px); filter: drop-shadow(0 30px 34px rgba(0, 0, 0, .45)); }
+.atelier__stage.is-pulse .atelier__bottle { animation: at-pulse .9s var(--ease); }
+.atelier__stage.is-pulse .atelier__aura { animation: at-aura .9s var(--ease); }
+@keyframes at-pulse { 0% { transform: scale(1); } 35% { transform: scale(.94) rotate(-2deg); } 100% { transform: scale(1); } }
+@keyframes at-aura { 35% { opacity: .85; scale: 1.15; } }
+.atelier__summary { display: grid; gap: .35rem; }
+.atelier__name { font-family: var(--font-display); font-size: clamp(1.75rem, 3vw, 2.4rem); line-height: 1.1; font-variation-settings: "opsz" 26; overflow-wrap: anywhere; }
+.atelier__notes { color: var(--muted); }
+.atelier__price { font-family: var(--font-display); font-size: 1.5rem; }
+
+.atelier__form { display: grid; gap: 2rem; }
+.at-step legend, .at-step .field__label { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .75rem; margin-bottom: .9rem; font-size: .72rem; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; }
+.at-step legend small { font-size: .72rem; letter-spacing: .05em; text-transform: none; font-weight: 300; color: var(--muted); }
+.at-step__num { font-family: var(--font-display); font-size: 1.05rem; letter-spacing: .05em; color: var(--rose); }
+.at-row { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+.at-notes { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+.note { position: relative; }
+.note input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.note span { display: grid; gap: .1rem; justify-items: start; align-content: start; height: 100%; padding: .85rem .9rem; border: 1px solid var(--line); transition: border-color .35s var(--ease), background-color .35s var(--ease), transform .35s var(--ease); }
+.note i { width: 22px; height: 22px; margin-bottom: .4rem; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3), 0 0 18px -2px var(--c); }
+.note b { font-family: var(--font-display); font-weight: 400; font-size: 1.1rem; line-height: 1.2; }
+.note small { font-size: .74rem; color: var(--muted); line-height: 1.35; }
+.note:hover span { border-color: var(--text); transform: translateY(-2px); }
+.note input:checked + span { border-color: var(--rose); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--rose); }
+.note input:focus-visible + span { outline: 2px solid var(--sky); outline-offset: 3px; }
+.atelier__actions { display: flex; flex-wrap: wrap; gap: .75rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+.atelier__actions .btn { flex: 1 1 200px; }
+.atelier__actions .btn .icon { width: 20px; height: 20px; }
+@media (max-width: 1024px) {
+  .atelier__grid { grid-template-columns: 1fr; }
+  .atelier__preview { position: static; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+  .at-notes { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 560px) {
+  .atelier__preview { grid-template-columns: 1fr; }
+  .at-row { grid-template-columns: 1fr; }
+}
+
+.reduce-motion .atelier__stage.is-pulse .atelier__bottle, .reduce-motion .atelier__stage.is-pulse .atelier__aura { animation: none; }
+.reduce-motion .note:hover span { transform: none; }
+
+/* Detail: nadpis kolekce v její barvě */
+#product-dialog[data-line="kord"] #dlg-line { color: var(--sky); }
+#product-dialog[data-line="lumen"] #dlg-line { color: var(--gold); }
+
+/* Mobil: každá skupina filtrů je jeden vodorovně posuvný řádek */
+@media (max-width: 560px) {
+  .toolbar { flex-wrap: nowrap; }   /* se zalamováním by se sloupec roztáhl na šířku nejdelšího řádku filtrů */
+  .toolbar > * { min-width: 0; }
+  .toolbar .filter { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
+  .toolbar .filter::-webkit-scrollbar { display: none; }
+  .toolbar .filter__btn { flex: none; }
+}
+
+/* Produktové fotky z 3D modelu: vyplní celé pole s flakonem, SVG pod nimi je skryté (záloha a „let“ do košíku) */
+.card__open, .line__media, .fr__media { position: relative; overflow: hidden; }
+img.bottle.bottle--shot {
+  position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; max-width: none; margin: 0;
+  object-fit: cover; object-position: 50% 45%; filter: none; pointer-events: none; user-select: none;
+  opacity: 0; transition: opacity .7s var(--ease);
+}
+/* Fotka se ukáže (a SVG schová) až po načtení, takže pole nikdy nezůstane prázdné */
+img.bottle.bottle--shot.is-ready { opacity: 1; }
+.bottle--shot.is-ready ~ svg.bottle { visibility: hidden; }
+/* Malé čtvercové náhledy (košík, hledání, oblíbené, doporučení): přiblížit na flakon */
+.line__media img.bottle.bottle--shot { transform: scale(1.45); object-position: 50% 47%; }
+.reduce-motion img.bottle.bottle--shot { transition: none; }
+
+/* Košík: tlačítko + po dosažení maxima kusů */
+.qty button:disabled { opacity: .35; cursor: not-allowed; }
