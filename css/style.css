@@ -1435,3 +1435,23 @@ img.bottle.bottle--shot.is-ready { opacity: 1; }
 
 /* Košík: tlačítko + po dosažení maxima kusů */
 .qty button:disabled { opacity: .35; cursor: not-allowed; }
+
+/* 9g. VYLADĚNÍ 2: 3D Ateliér, odjezd hero, odkrývání karet --------------------- */
+/* Hero při odjezdu ztmavne (průhlednost řídí fx.js přes --hero-dim) */
+.hero::after { content: ""; position: absolute; inset: 0; z-index: 4; background: #000; opacity: var(--hero-dim, 0); pointer-events: none; }
+
+/* Ateliér: živý 3D flakon nahradí SVG (SVG zůstává jako zdroj pro let do košíku) */
+.atelier__canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
+.atelier__stage.has-3d { cursor: grab; touch-action: pan-y; }
+.atelier__stage.has-3d:active { cursor: grabbing; }
+.atelier__stage.has-3d .atelier__bottle { opacity: 0; }
+.atelier__stage.has-3d .atelier__aura { display: none; }
+.atelier__stage::after {
+  content: "Táhněte pro otočení"; position: absolute; left: 50%; bottom: 1rem; z-index: 2; translate: -50% 0;
+  font-size: .62rem; font-weight: 500; letter-spacing: .26em; text-transform: uppercase; color: rgba(255, 255, 255, .55);
+  opacity: 0; transition: opacity .6s var(--ease); pointer-events: none; white-space: nowrap;
+}
+.atelier__stage.has-3d::after { opacity: 1; }
+
+/* Karty: odkrytí masky drží fotku uvnitř */
+.card__open { transform-origin: 50% 70%; }

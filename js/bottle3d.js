@@ -109,7 +109,7 @@ function radialTexture(rgb = '0,0,0', stops = [[0, 0.6], [0.45, 0.22], [1, 0]]) 
    - map: barvy (papír, inkoust, fólie)
    - orm: zelený kanál = drsnost, modrý = kovovost (fólie je lesklý kov, papír matný)
    - glow: vlastní jas, aby byl štítek čitelný i v tmavé scéně (fólie svítí méně, lesk jí dodá prostředí) */
-function labelTextures(spec, typeText = 'EAU DE PARFUM') {
+function labelTextures(spec, typeText = 'EAU DE PARFUM', engraving = '') {
   const L = spec.label;
   const W = 1024; const H = 1280;
   const make = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
@@ -162,7 +162,9 @@ function labelTextures(spec, typeText = 'EAU DE PARFUM') {
   layer('foil', (g) => { g.fillRect(cx - 70, 758, 140, 6); });
   layer('ink', (g) => text(g, typeText, '500 44px Jost, sans-serif', typeText.length > 14 ? 9 : 14, cx, 900, 1.5));
   layer('ink', (g) => text(g, '50 ML · 1.7 FL.OZ', '400 34px Jost, sans-serif', 10, cx, 980, 1));
-  layer('ink', (g) => text(g, 'PRAHA', '500 28px Jost, sans-serif', 16, cx, 1130, 1));
+  // Rytina z Ateliéru: kurzíva Bodoni ražená fólií místo nápisu PRAHA
+  if (engraving) layer('foil', (g) => text(g, engraving, `italic 400 ${engraving.length > 10 ? 54 : 64}px "Bodoni Moda", serif`, 2, cx, 1136, 2));
+  else layer('ink', (g) => text(g, 'PRAHA', '500 28px Jost, sans-serif', 16, cx, 1130, 1));
 
   return { map: canvasTex(cMap), orm: canvasTex(cOrm, false), glow: canvasTex(cGlow) };
 }
@@ -253,7 +255,7 @@ function baseGeometry(w, h, d, r, top) {
 // size = { w, h }: režim „produktové fotky“ (pevná velikost plátna mimo stránku, bez jisker, snímek přes api.snapshot)
 export async function createBottle(canvas, { line = 'velu', liquid = '#e8a1a6', bg = null, bgRadius = 420, size = null } = {}) {
   try {
-    await Promise.all(['400 40px "Bodoni Moda"', '500 40px "Bodoni Moda"', '400 20px Jost', '500 20px Jost'].map((f) => document.fonts.load(f)));
+    await Promise.all(['italic 400 40px "Bodoni Moda"', '400 40px "Bodoni Moda"', '500 40px "Bodoni Moda"', '400 20px Jost', '500 20px Jost'].map((f) => document.fonts.load(f)));
   } catch { /* písmo je jen vylepšení */ }
 
   const spec = SPECS[line] || SPECS.velu;
@@ -318,9 +320,31 @@ export async function createBottle(canvas, { line = 'velu', liquid = '#e8a1a6', 
     specularIntensity: 0.6, envMapIntensity: 0.3,
     emissive: new THREE.Color(liquid), emissiveIntensity: spec.liquid.glow, emissiveMap: liquidGlowTexture(),
   });
+  // Hladina se přelévá: vrchní vrcholy se naklánějí podle setrvačnosti a vlní se.
+  // Vrchní pás se posouvá ve shaderu, tvar flakonu zůstává.
+  const slosh = {
+    uTilt: { value: new THREE.Vector2() }, uWave: { value: 0 }, uTime: { value: 0 },
+    uTop: { value: liquidH / 2 }, uBand: { value: Math.max(cavityR, 0.08) + 0.06 },
+  };
+  liquidMat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, slosh);
+    sh.vertexShader = `uniform vec2 uTilt; uniform float uWave; uniform float uTime; uniform float uTop; uniform float uBand;\n${sh.vertexShader}`
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        float sk = smoothstep(uTop - uBand, uTop, position.y);
+        float ripple = sin(position.x * 6.0 + uTime * 3.4) * cos(position.z * 5.0 - uTime * 2.6) * uWave;
+        transformed.y += sk * (position.x * uTilt.x + position.z * uTilt.y + ripple);`);
+  };
+  liquidMat.customProgramCacheKey = () => 'auris-liquid';
   const liquidMesh = new THREE.Mesh(liquidGeo, liquidMat);
   liquidMesh.position.y = spec.base + liquidH / 2;
   bottle.add(liquidMesh);
+  // Výška hladiny 0–1 (Ateliér ji při změně složení vypustí a znovu naplní)
+  const applyLevel = (lv) => {
+    const k = Math.max(lv, 0.02);
+    liquidMesh.scale.y = k;
+    liquidMesh.position.y = spec.base + (liquidH * k) / 2;
+    slosh.uTop.value = liquidH / 2;
+  };
 
   /* --- Sací trubička rozprašovače (neprůhledná, takže ji tekutina lomí) --- */
   const tubeLen = h - spec.base - 0.06;
@@ -330,6 +354,21 @@ export async function createBottle(canvas, { line = 'velu', liquid = '#e8a1a6', 
   );
   tube.position.set(0, spec.base + 0.06 + tubeLen / 2, -cavityD * 0.12);
   bottle.add(tube);
+
+  /* --- Bublinky: drobné perličky stoupají tekutinou (tekutina je láme, takže se třpytí) --- */
+  const BUBBLES = size ? 0 : 34;
+  const bubbleMesh = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(1, 12, 8),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.05, metalness: 0, emissive: 0xffffff, emissiveIntensity: 0.55, envMapIntensity: 2 }),
+    Math.max(BUBBLES, 1),
+  );
+  bubbleMesh.count = BUBBLES;
+  const bubbles = Array.from({ length: BUBBLES }, () => ({
+    x: (Math.random() - 0.5) * (cavityW - 0.22), z: (Math.random() - 0.5) * (cavityD - 0.18),
+    y: Math.random(), r: 0.006 + Math.random() ** 2 * 0.018, v: 0.05 + Math.random() * 0.12, ph: Math.random() * 6.28,
+  }));
+  const bubbleM = new THREE.Matrix4();
+  bottle.add(bubbleMesh);
 
   /* --- Kovy --- */
   const metal = new THREE.MeshPhysicalMaterial({
@@ -405,6 +444,7 @@ export async function createBottle(canvas, { line = 'velu', liquid = '#e8a1a6', 
   const L = spec.label;
   let tex = labelTextures(spec);
   let labelType = 'EAU DE PARFUM';
+  let labelEngraving = '';
   const labelMat = new THREE.MeshPhysicalMaterial({
     map: tex.map, roughnessMap: tex.orm, metalnessMap: tex.orm, roughness: 1, metalness: 1,
     emissive: 0xffffff, emissiveMap: tex.glow, emissiveIntensity: L.emissive,
@@ -484,7 +524,9 @@ export async function createBottle(canvas, { line = 'velu', liquid = '#e8a1a6', 
   /* --- Kamera --- */
   const H = capTop;
   const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 100);
-  const state = { fill: 0.46, centerY: 0.5, px: 0, py: 0, tx: 0, ty: 0, spin: 0, intro: 0, auto: true, time: 0 };
+  const state = { fill: 0.46, centerY: 0.5, px: 0, py: 0, tx: 0, ty: 0, spin: 0, spinT: 0, intro: 0, auto: true, time: 0, level: 1 };
+  // Pružina hladiny: náklon (x, z), rychlost a vlnky
+  const wob = { x: 0, z: 0, vx: 0, vz: 0, wave: 0, prevRot: null };
 
   const viewW = () => (size ? size.w : canvas.clientWidth);
   const viewH = () => (size ? size.h : canvas.clientHeight);
@@ -520,12 +562,45 @@ export async function createBottle(canvas, { line = 'velu', liquid = '#e8a1a6', 
     state.time += dt;
     state.px += (state.tx - state.px) * Math.min(dt * 4, 1);
     state.py += (state.ty - state.py) * Math.min(dt * 4, 1);
+    // Otáčení se setrvačností: spin dobíhá k cíli (scroll, tažení) místo skoku
+    state.spin += (state.spinT - state.spin) * Math.min(dt * 7, 1);
     const idle = state.auto ? Math.sin(state.time * 0.5) * 0.4 : 0;
     bottle.rotation.y = state.spin + idle + state.px * 0.6 + (1 - state.intro) * -1.2;
     bottle.rotation.x = state.py * 0.08;
     const lift = (1 - state.intro) * 0.7;
     bottle.position.y = lift + (state.auto ? Math.sin(state.time * 0.9) * 0.035 : 0);
     bottle.scale.setScalar(0.9 + state.intro * 0.1);
+
+    // Přelévání: rychlost otáčení vychýlí hladinu, pružina ji rozhoupe a utlumí
+    if (dt > 0) {
+      const rot = bottle.rotation.y;
+      const omega = wob.prevRot === null ? 0 : (rot - wob.prevRot) / dt;
+      wob.prevRot = rot;
+      const targetX = THREE.MathUtils.clamp(-omega * 0.05, -0.2, 0.2);
+      const targetZ = Math.tan(bottle.rotation.x);       // hladina zůstává vodorovná i při náklonu
+      wob.vx += (-(wob.x - targetX) * 60 - wob.vx * 4.2) * dt;
+      wob.vz += (-(wob.z - targetZ) * 60 - wob.vz * 4.2) * dt;
+      wob.x += wob.vx * dt; wob.z += wob.vz * dt;
+      wob.wave += (Math.min(Math.abs(omega) * 0.012 + Math.hypot(wob.vx, wob.vz) * 0.02, 0.03) - wob.wave) * Math.min(dt * 3, 1);
+      slosh.uTilt.value.set(wob.x, wob.z);
+      slosh.uWave.value = wob.wave + 0.0025;
+      slosh.uTime.value = state.time;
+    }
+    applyLevel(state.level);
+
+    // Bublinky stoupají jen pod hladinou
+    if (BUBBLES) {
+      const top = liquidH * Math.max(state.level, 0.02);
+      bubbles.forEach((b, i) => {
+        b.y += (b.v * dt) / Math.max(top, 0.1);
+        if (b.y > 0.97) { b.y = 0; b.x = (Math.random() - 0.5) * (cavityW - 0.22); }
+        const wx = b.x + Math.sin(state.time * 2.2 + b.ph) * 0.012;
+        const s = b.r * Math.min(1, b.y * 8) * Math.min(1, state.level * 3);
+        bubbleM.makeScale(s, s, s).setPosition(wx, spec.base + 0.03 + b.y * (top - 0.06), b.z);
+        bubbleMesh.setMatrixAt(i, bubbleM);
+      });
+      bubbleMesh.instanceMatrix.needsUpdate = true;
+    }
     // Odlesk prošlého světla se otáčí s flakonem a slábne, když se flakon zvedne
     const near = Math.max(0, 1 - bottle.position.y * 2.2);
     causticPivot.rotation.y = bottle.rotation.y;
@@ -546,7 +621,10 @@ export async function createBottle(canvas, { line = 'velu', liquid = '#e8a1a6', 
     state,
     group: bottle,
     setPointer(x, y) { state.tx = x; state.ty = y; },
-    setSpin(rad) { state.spin = rad; },
+    setSpin(rad) { state.spinT = rad; },
+    // Šplouchnutí: krátce rozhoupe hladinu (Ateliér, přidání do košíku)
+    splash(strength = 1) { wob.vx += (Math.random() < 0.5 ? -1 : 1) * 1.6 * strength; wob.vz += 1.1 * strength; wob.wave = 0.03 * strength; },
+    setLevel(v) { state.level = v; },
     setIntro(v) { state.intro = v; },
     setLiquid(color) {
       liquidMat.attenuationColor.set(color);
@@ -554,18 +632,20 @@ export async function createBottle(canvas, { line = 'velu', liquid = '#e8a1a6', 
       caustic.material.color.set(color);
     },
     // Druh parfému na štítku (EAU DE TOILETTE / EAU DE PARFUM / EXTRAIT DE PARFUM)
-    setLabelType(text) {
-      if (!text || text === labelType) return;
-      labelType = text;
+    setLabelType(text, engraving = labelEngraving) {
+      if (!text) text = labelType;
+      if (text === labelType && engraving === labelEngraving) return;
+      labelType = text; labelEngraving = engraving;
       const old = tex;
-      tex = labelTextures(spec, text);
+      tex = labelTextures(spec, text, engraving);
       Object.assign(labelMat, { map: tex.map, roughnessMap: tex.orm, metalnessMap: tex.orm, emissiveMap: tex.glow });
       labelMat.needsUpdate = true;
       Object.values(old).forEach((t) => t.dispose());
     },
     // Jeden snímek ve zvolené póze → Blob (PNG/WebP) pro produktovou fotku
     snapshot({ spin = 0, type = 'image/webp', quality = 0.92 } = {}) {
-      Object.assign(state, { auto: false, intro: 1, spin, tx: 0, ty: 0, px: 0, py: 0 });
+      Object.assign(state, { auto: false, intro: 1, spin, spinT: spin, tx: 0, ty: 0, px: 0, py: 0, level: 1 });
+      Object.assign(wob, { x: 0, z: 0, vx: 0, vz: 0, wave: 0, prevRot: null });
       last = performance.now();
       render(last);
       cancelAnimationFrame(raf);

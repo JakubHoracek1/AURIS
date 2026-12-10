@@ -33,6 +33,7 @@
   // 3D flakony fungují i bez GSAP
   init3D().catch((err) => console.warn('3D flakony nejsou k dispozici:', err));
   initProduct3D().catch((err) => console.warn('3D detail produktu není k dispozici:', err));
+  initAtelier3D().catch((err) => console.warn('3D Ateliér není k dispozici:', err));
   // Produktové fotky pro katalog se vyrenderují z 3D modelu až po načtení stránky (nebrzdí úvod)
   const startShots = () => setTimeout(() => initShots().catch((err) => console.warn('Fotky flakonů nejsou k dispozici:', err)), 600);
   if (document.readyState === 'complete') startShots(); else window.addEventListener('load', startShots, { once: true });
@@ -134,7 +135,16 @@
     });
     ScrollTrigger.batch('.card.reveal', {
       start: 'top 92%', once: true,
-      onEnter: (batch) => gsap.fromTo(batch, { autoAlpha: 0, y: reduce ? 0 : 90 }, { autoAlpha: 1, y: 0, duration: reduce ? 1 : 1.5, ease: 'expo.out', stagger: 0.14, overwrite: true }),
+      onEnter: (batch) => {
+        gsap.fromTo(batch, { autoAlpha: 0, y: reduce ? 0 : 90 }, { autoAlpha: 1, y: 0, duration: reduce ? 1 : 1.5, ease: 'expo.out', stagger: 0.14, overwrite: true });
+        if (reduce) return;
+        // Fotka flakonu se odkryje zdola maskou a zároveň se „usadí“ ze zvětšení
+        const media = batch.map((c) => $('.card__media', c)).filter(Boolean);
+        gsap.fromTo(media, { clipPath: 'inset(100% 0% 0% 0%)' }, {
+          clipPath: 'inset(0% 0% 0% 0%)', duration: 1.5, ease: 'expo.inOut', stagger: 0.14, clearProps: 'clipPath',
+        });
+        gsap.fromTo(batch.map((c) => $('.card__open', c)).filter(Boolean), { scale: 1.25 }, { scale: 1, duration: 2, ease: 'expo.out', stagger: 0.14, clearProps: 'transform' });
+      },
     });
 
     /* --- Po změně filtru: karty se plynule vynoří a přepočítají se pozice scrollu --- */
@@ -150,6 +160,16 @@
     if (!reduce) {
       gsap.to('.hero__title', { yPercent: -35, ease: 'none', scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: true } });
       gsap.to('.hero__caption', { yPercent: 40, opacity: 0, ease: 'none', scrollTrigger: { trigger: hero, start: '35% top', end: 'bottom top', scrub: true } });
+      // Při odjezdu se hero „vzdálí“: zaoblí se, zúží a lehce ztmavne, jako karta, která odplouvá
+      gsap.fromTo(hero, { clipPath: 'inset(0% 0% 0% 0% round 0px)' }, {
+        clipPath: 'inset(0% 2.2% 6% 2.2% round 32px)', ease: 'none',
+        scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: 0.6 },
+      });
+      gsap.fromTo(hero, { '--hero-dim': 0 }, { '--hero-dim': 0.5, ease: 'none', scrollTrigger: { trigger: hero, start: '20% top', end: 'bottom top', scrub: true } });
+      gsap.to('.hero__title > span > span', {
+        yPercent: (i) => [-60, -25, 0, -25, -60][i] || 0, ease: 'none',
+        scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom top', scrub: 0.8 },
+      });
     }
 
     /* --- Patička: obří logo --- */
@@ -246,6 +266,12 @@
           },
         });
         tl.to(spin, { v: Math.PI * 2, duration: 3, onUpdate: () => { window.aurisAnatomy?.setSpin(spin.v); } }, 0);
+        // Barva parfému se mění s aktem: světlá hlava → růžové srdce → jantarový základ
+        const tint = { c: 'rgb(244,221,170)' };
+        const paint = () => window.aurisAnatomy?.setLiquid(tint.c);
+        paint();
+        tl.to(tint, { c: 'rgb(232,161,166)', duration: 0.6, ease: 'power1.inOut', onUpdate: paint }, 0.7);
+        tl.to(tint, { c: 'rgb(214,150,96)', duration: 0.6, ease: 'power1.inOut', onUpdate: paint }, 1.7);
         tl.to(bar, { scaleX: 1, duration: 3 }, 0);
         tl.to('.anatomy__fallback .bottle', { rotate: 8, scale: 1.1, duration: 3 }, 0);
         [1, 2].forEach((i) => {
@@ -373,18 +399,118 @@
       if (active) { active.bottle.stop(); active.canvas.remove(); active = null; }
     });
 
-    // Otáčení tažením
-    let dragging = false; let lastX = 0;
-    stage.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; stage.setPointerCapture(e.pointerId); });
+    // Otáčení tažením; po puštění flakon dojede setrvačností
+    let dragging = false; let lastX = 0; let vel = 0; let lastT = 0; let fling = 0;
+    stage.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; lastT = performance.now(); vel = 0; cancelAnimationFrame(fling); stage.setPointerCapture(e.pointerId); });
     stage.addEventListener('pointermove', (e) => {
       if (!dragging || !active) return;
-      spin += (e.clientX - lastX) * 0.012; lastX = e.clientX;
+      const now = performance.now();
+      const d = (e.clientX - lastX) * 0.012;
+      vel = vel * 0.6 + (d / Math.max(now - lastT, 8)) * 16 * 0.4;   // rad za snímek (~16 ms)
+      spin += d; lastX = e.clientX; lastT = now;
       active.bottle.setSpin(spin);
     });
-    const stop = () => { dragging = false; };
+    const stop = () => {
+      if (!dragging) return;
+      dragging = false;
+      if (reduce || Math.abs(vel) < 0.002) return;
+      const step = () => {
+        vel *= 0.94; spin += vel;
+        active?.bottle.setSpin(spin);
+        if (Math.abs(vel) > 0.0008 && active) fling = requestAnimationFrame(step);
+      };
+      fling = requestAnimationFrame(step);
+    };
     stage.addEventListener('lostpointercapture', stop);
     stage.addEventListener('pointerup', stop);
     stage.addEventListener('pointercancel', stop);
+  }
+
+  /* ------------------------------------------------------------------------
+     Ateliér: živý 3D flakon místo SVG. Každá volba se projeví hned: flakon kolekce,
+     barva namíchané tekutiny, koncentrace a rytina na štítku. Při změně složení se
+     flakon vypustí a znovu naplní, „Překvap mě“ s ním zatočí.
+     ------------------------------------------------------------------------ */
+  async function initAtelier3D() {
+    const stage = $('#at-stage');
+    if (!stage || !hasWebGL() || !window.aurisAtelier) return;
+    const cache = {};
+    let active = null; let want = window.aurisAtelier(); let spin = 0; let visible = false; let busy = Promise.resolve();
+    const anim = (target, vars) => (window.gsap ? gsap.to(target, vars) : Object.assign(target, vars));
+
+    const build = async (line) => {
+      const { createBottle } = await import('./bottle3d.js');
+      const canvas = document.createElement('canvas');
+      canvas.className = 'atelier__canvas';
+      canvas.setAttribute('aria-hidden', 'true');
+      stage.appendChild(canvas);
+      const bottle = await createBottle(canvas, { line, liquid: want.liquid });
+      bottle.setLayout({ fill: 0.7, centerY: 0.5 });
+      canvas.remove();
+      return { canvas, bottle, line };
+    };
+
+    const show = async (view, pulse) => {
+      cache[view.line] = cache[view.line] || build(view.line);
+      const entry = await cache[view.line];
+      if (want.line !== view.line) return;   // mezitím přišla jiná volba
+      const { bottle } = entry;
+      if (active !== entry) {
+        if (active) { active.bottle.stop(); active.canvas.remove(); }
+        stage.appendChild(entry.canvas);
+        active = entry;
+        bottle.setLiquid(view.liquid);
+        bottle.setLabelType(view.type, view.engraving);
+        bottle.setIntro(reduce ? 1 : 0); bottle.setSpin(spin);
+        if (!reduce) anim(bottle.state, { intro: 1, duration: 1.4, ease: 'expo.out' });
+        stage.classList.add('has-3d');
+        if (visible) bottle.start();
+        return;
+      }
+      bottle.setLabelType(view.type, view.engraving);
+      if (!pulse || reduce) { bottle.setLiquid(view.liquid); return; }
+      if (pulse === 'random') { spin += Math.PI * 2; bottle.setSpin(spin); }
+      // Vypustit, přebarvit, znovu naplnit (s šplouchnutím)
+      if (window.gsap) {
+        gsap.killTweensOf(bottle.state, 'level');
+        gsap.timeline()
+          .to(bottle.state, { level: 0.25, duration: 0.45, ease: 'power2.in' })
+          .add(() => { bottle.setLiquid(view.liquid); bottle.splash(0.8); })
+          .to(bottle.state, { level: 1, duration: 1.3, ease: 'power3.out' })
+          .add(() => bottle.splash(0.5), '-=0.6');
+      } else bottle.setLiquid(view.liquid);
+    };
+
+    document.addEventListener('auris:atelier', (e) => {
+      want = e.detail;
+      busy = busy.then(() => show(e.detail, e.detail.pulse)).catch((err) => console.warn('3D Ateliér selhal:', err));
+    });
+    document.addEventListener('auris:add', (e) => { if (e.detail.id === 'atelier') active?.bottle.splash(1.2); });
+
+    // Vykreslovat jen, když je náhled vidět
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (!active) return;
+      if (visible) active.bottle.start(); else active.bottle.stop();
+    }, { rootMargin: '120px' }).observe(stage);
+
+    // Tažení otáčí flakonem, myš ho jemně naklání
+    let dragging = false; let lastX = 0;
+    stage.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; stage.setPointerCapture(e.pointerId); });
+    stage.addEventListener('pointermove', (e) => {
+      if (!active) return;
+      if (dragging) { spin += (e.clientX - lastX) * 0.012; lastX = e.clientX; active.bottle.setSpin(spin); return; }
+      if (!finePointer || reduce) return;
+      const r = stage.getBoundingClientRect();
+      active.bottle.setPointer(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
+    });
+    stage.addEventListener('pointerleave', () => active?.bottle.setPointer(0, 0));
+    const stop = () => { dragging = false; };
+    stage.addEventListener('lostpointercapture', stop);
+    stage.addEventListener('pointerup', stop);
+
+    busy = show(want, false);
+    await busy;
   }
 
   /* ------------------------------------------------------------------------

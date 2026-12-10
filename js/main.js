@@ -829,7 +829,13 @@
     $('#at-notes').textContent = customNotes(c);
     $('#at-price').textContent = `${fmt(priceFor(ATELIER.prices[c.type], c.size))} · ${c.size} ml`;
     if (pulse && !reduceMotion) { atStage.classList.remove('is-pulse'); void atStage.offsetWidth; atStage.classList.add('is-pulse'); }
+    // 3D náhled (fx.js) dostane stejný stav; pulse = změna složení → flakon se znovu naplní
+    document.dispatchEvent(new CustomEvent('auris:atelier', { detail: { ...atelierView(), pulse: pulse || false } }));
   };
+  const atelierView = () => ({
+    line: atState.line, liquid: mixLiquid(atState), type: TYPES[atState.type].name.toUpperCase(), engraving: atState.engraving,
+  });
+  window.aurisAtelier = atelierView;
   atForm.addEventListener('change', (e) => {
     const { name, value } = e.target;
     if (!name || !name.startsWith('at-') || name === 'at-engrave') return;
@@ -852,7 +858,7 @@
       const input = $(`input[name="at-${k}"][value="${atState[k]}"]`, atForm);
       if (input) input.checked = true;
     });
-    renderAtelier(true);
+    renderAtelier('random');
   });
   atForm.addEventListener('submit', (e) => {
     e.preventDefault();

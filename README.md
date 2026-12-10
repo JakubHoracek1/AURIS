@@ -20,6 +20,8 @@ Web poběží na http://localhost:3000 (statický web, server `serve`).
   tlačítkem „Překvap mě“ a přidáním do košíku
 - detail parfému s 3D flakonem (otáčení tažením), intenzitou, výdrží a doporučenými vůněmi
 - poradce vůní (pro koho, nálada, síla) s hlavním doporučením a dvěma alternativami
+- realistické 3D flakony: hladina parfému se při otáčení přelévá, stoupají v ní bublinky, otáčení má setrvačnost
+- Ateliér s živým 3D náhledem (flakon se při změně složení vypustí a znovu naplní, rytina se razí na štítek)
 - úvodní animace, plynulý scroll (Lenis), animace při scrollu (GSAP + ScrollTrigger), 3D flakony (Three.js)
 - hledání (klávesa `/`), oblíbené, košík se slevovým kódem `AURIS10`, vzorek zdarma, dárkové balení
 - ukázková pokladna s validací formuláře, odkazy na produkt (`#produkt=noir-cedre`)
