@@ -21,6 +21,7 @@ Web poběží na http://localhost:3000 (statický web, server `serve`).
 - detail parfému s 3D flakonem (otáčení tažením), intenzitou, výdrží a doporučenými vůněmi
 - poradce vůní (pro koho, nálada, síla) s hlavním doporučením a dvěma alternativami
 - realistické 3D flakony: hladina parfému se při otáčení přelévá, stoupají v ní bublinky, otáčení má setrvačnost
+- sekce Tři světy: připnutá vodorovná galerie kolekcí s fotkami vyrenderovanými z 3D modelu
 - Ateliér s živým 3D náhledem (flakon se při změně složení vypustí a znovu naplní, rytina se razí na štítek)
 - úvodní animace, plynulý scroll (Lenis), animace při scrollu (GSAP + ScrollTrigger), 3D flakony (Three.js)
 - hledání (klávesa `/`), oblíbené, košík se slevovým kódem `AURIS10`, vzorek zdarma, dárkové balení

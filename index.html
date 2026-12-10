@@ -273,6 +273,61 @@
       </div>
     </section>
 
+    <!-- TŘI SVĚTY: vodorovná připnutá galerie kolekcí -->
+    <section class="worlds" id="svety" aria-labelledby="worlds-title">
+      <div class="worlds__pin">
+        <header class="worlds__head">
+          <p class="eyebrow">Kolekce</p>
+          <h2 class="worlds__title" id="worlds-title">Jeden rukopis, <em>tři světy</em></h2>
+        </header>
+        <div class="worlds__track">
+          <article class="world world--velu" data-line="velu">
+            <p class="world__big" aria-hidden="true">VÉLU</p>
+            <div class="world__media" data-shot="rosee-soie">
+              <svg class="bottle" viewBox="0 0 200 320" aria-hidden="true" style="--liquid:#e8a1a6"><use href="#bottle-velu"/></svg>
+            </div>
+            <div class="world__text">
+              <p class="world__num"><span>01</span> / 03</p>
+              <p class="eyebrow">Dámská kolekce</p>
+              <h3 class="world__name">VÉLU</h3>
+              <p class="world__lead">Hedvábí, růže a ranní světlo. Květinové kompozice, které se nesnaží zaujmout, a přesto si jich všimne každý.</p>
+              <p class="world__notes">Růže · Jasmín · Bílé pižmo</p>
+              <a class="btn btn--light" href="#parfemy" data-filter="velu" data-cursor="Objevit"><span>Objevit VÉLU</span></a>
+            </div>
+          </article>
+          <article class="world world--kord" data-line="kord">
+            <p class="world__big" aria-hidden="true">KORD</p>
+            <div class="world__media" data-shot="noir-cedre">
+              <svg class="bottle" viewBox="0 0 200 320" aria-hidden="true" style="--liquid:#4a72bd"><use href="#bottle-kord"/></svg>
+            </div>
+            <div class="world__text">
+              <p class="world__num"><span>02</span> / 03</p>
+              <p class="eyebrow">Pánská kolekce</p>
+              <h3 class="world__name">KORD</h3>
+              <p class="world__lead">Cedr, kůže a půlnoční modř. Klidná síla v hranatém flakonu z těžkého skla s lakovaným víčkem.</p>
+              <p class="world__notes">Cedr · Vetiver · Ambra</p>
+              <a class="btn btn--light" href="#parfemy" data-filter="kord" data-cursor="Objevit"><span>Objevit KORD</span></a>
+            </div>
+          </article>
+          <article class="world world--lumen" data-line="lumen">
+            <p class="world__big" aria-hidden="true">LUMEN</p>
+            <div class="world__media" data-shot="oud-dore">
+              <svg class="bottle" viewBox="0 0 200 320" aria-hidden="true" style="--liquid:#c98a3a"><use href="#bottle-lumen"/></svg>
+            </div>
+            <div class="world__text">
+              <p class="world__num"><span>03</span> / 03</p>
+              <p class="eyebrow">Unisex kolekce</p>
+              <h3 class="world__name">LUMEN</h3>
+              <p class="world__lead">Světlo, které nepatří nikomu. Bílý čaj, neroli a zlatý oud ve flakonu se zlatou kapslí.</p>
+              <p class="world__notes">Neroli · Santal · Oud</p>
+              <a class="btn btn--light" href="#parfemy" data-filter="lumen" data-cursor="Objevit"><span>Objevit LUMEN</span></a>
+            </div>
+          </article>
+        </div>
+        <div class="worlds__progress" aria-hidden="true"><span></span></div>
+      </div>
+    </section>
+
     <!-- PARFÉMY -->
     <section class="section products" id="parfemy" aria-labelledby="parfemy-title">
       <div class="container">
@@ -365,9 +420,9 @@
     <section class="lumen" id="lumen" aria-labelledby="lumen-title">
       <div class="container lumen__grid">
         <div class="lumen__bottles" aria-hidden="true">
-          <svg class="bottle" viewBox="0 0 200 320" style="--liquid:#e9dfb8"><use href="#bottle-lumen"/></svg>
-          <svg class="bottle" viewBox="0 0 200 320" style="--liquid:#a8692b"><use href="#bottle-lumen"/></svg>
-          <svg class="bottle" viewBox="0 0 200 320" style="--liquid:#f3cf8a"><use href="#bottle-lumen"/></svg>
+          <div class="lumen__item" data-shot="the-blanc"><svg class="bottle" viewBox="0 0 200 320" style="--liquid:#e9dfb8"><use href="#bottle-lumen"/></svg></div>
+          <div class="lumen__item" data-shot="oud-dore"><svg class="bottle" viewBox="0 0 200 320" style="--liquid:#a8692b"><use href="#bottle-lumen"/></svg></div>
+          <div class="lumen__item" data-shot="neroli-lumiere"><svg class="bottle" viewBox="0 0 200 320" style="--liquid:#f3cf8a"><use href="#bottle-lumen"/></svg></div>
         </div>
         <div class="lumen__text">
           <p class="eyebrow reveal">Nová kolekce · Unisex</p>

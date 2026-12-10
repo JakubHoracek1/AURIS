@@ -30,6 +30,18 @@
     $$('.reveal').forEach((el) => { el.classList.add('is-visible'); el.style.opacity = ''; el.style.transform = ''; el.style.visibility = ''; });
   };
 
+  // Fotky z 3D modelu do míst s [data-shot] (Tři světy, LUMEN): jakmile je kolekce vyfocená
+  const fillShots = () => $$('[data-shot]').forEach((el) => {
+    const url = window.aurisShots?.[el.dataset.shot];
+    if (!url || $('.shot', el)) return;
+    const img = new Image();
+    img.className = 'shot'; img.alt = ''; img.decoding = 'async'; img.draggable = false;
+    img.onload = () => el.classList.add('has-shot');
+    img.src = url;
+    el.prepend(img);
+  });
+  document.addEventListener('auris:shots', fillShots);
+
   // 3D flakony fungují i bez GSAP
   init3D().catch((err) => console.warn('3D flakony nejsou k dispozici:', err));
   initProduct3D().catch((err) => console.warn('3D detail produktu není k dispozici:', err));
@@ -234,7 +246,7 @@
     });
 
     /* --- LUMEN: tři flakony se vynoří postupně a jemně se rozestoupí při scrollu --- */
-    const lumenBottles = $$('.lumen__bottles .bottle');
+    const lumenBottles = $$('.lumen__item');
     if (lumenBottles.length) {
       gsap.fromTo(lumenBottles, { autoAlpha: 0, y: reduce ? 0 : 120 }, {
         autoAlpha: 1, y: 0, duration: reduce ? 1 : 1.6, ease: 'expo.out', stagger: 0.15,
@@ -244,6 +256,49 @@
         gsap.to(lumenBottles[0], { xPercent: -14, rotate: -6, ease: 'none', scrollTrigger: { trigger: '.lumen', start: 'top bottom', end: 'bottom top', scrub: true } });
         gsap.to(lumenBottles[2], { xPercent: 14, rotate: 6, ease: 'none', scrollTrigger: { trigger: '.lumen', start: 'top bottom', end: 'bottom top', scrub: true } });
       }
+    }
+
+    /* --- Tři světy: připnutá vodorovná galerie kolekcí --- */
+    const worlds = $('#svety');
+    if (worlds) {
+      const track = $('.worlds__track', worlds);
+      const items = $$('.world', worlds);
+      gsap.from($$('.worlds__head > *', worlds), {
+        y: reduce ? 0 : 50, autoAlpha: 0, duration: 1.3, ease: 'expo.out', stagger: 0.1,
+        scrollTrigger: { trigger: worlds, start: 'top 75%', once: true },
+      });
+      const mmW = gsap.matchMedia();
+      mmW.add('(min-width: 861px)', () => {
+        if (reduce) return undefined;
+        worlds.classList.add('is-pinned');
+        const dist = () => Math.max(track.scrollWidth - window.innerWidth, 0);
+        const slide = gsap.to(track, {
+          x: () => -dist(), ease: 'none',
+          scrollTrigger: { trigger: worlds, start: 'top top', end: () => `+=${dist()}`, pin: '.worlds__pin', scrub: 0.8, anticipatePin: 1, invalidateOnRefresh: true },
+        });
+        gsap.to($('.worlds__progress span', worlds), { scaleX: 1, ease: 'none', scrollTrigger: { trigger: worlds, start: 'top top', end: () => `+=${dist()}`, scrub: true, invalidateOnRefresh: true } });
+        items.forEach((w, i) => {
+          const within = (vars) => ({ trigger: w, containerAnimation: slide, scrub: true, ...vars });
+          // Obří obrysový nápis jede proti směru, flakon se vytočí a zvětší do středu
+          gsap.fromTo($('.world__big', w), { xPercent: 18 }, { xPercent: -18, ease: 'none', scrollTrigger: within({ start: 'left right', end: 'right left' }) });
+          if (i > 0) {
+            gsap.fromTo($('.world__media', w), { scale: 0.7, rotate: -8, yPercent: 8 }, { scale: 1, rotate: 0, yPercent: 0, ease: 'none', scrollTrigger: within({ start: 'left right', end: 'left 15%' }) });
+            gsap.from($$('.world__text > *', w), {
+              y: 70, autoAlpha: 0, duration: 1.2, ease: 'expo.out', stagger: 0.08,
+              scrollTrigger: { trigger: w, containerAnimation: slide, start: 'left 55%', toggleActions: 'play none none reverse' },
+            });
+          } else {
+            gsap.from($$('.world__text > *', w), { y: 70, autoAlpha: 0, duration: 1.3, ease: 'expo.out', stagger: 0.08, scrollTrigger: { trigger: worlds, start: 'top 45%', once: true } });
+            gsap.from($('.world__media', w), { scale: 0.85, autoAlpha: 0, duration: 1.8, ease: 'expo.out', scrollTrigger: { trigger: worlds, start: 'top 55%', once: true } });
+          }
+          // Odjíždějící svět lehce zhasne
+          gsap.to(w, { autoAlpha: 0.25, ease: 'none', scrollTrigger: within({ start: 'right 55%', end: 'right left' }) });
+        });
+        return () => { worlds.classList.remove('is-pinned'); gsap.set([track, ...items], { clearProps: 'all' }); };
+      });
+      mmW.add('(max-width: 860px)', () => {
+        items.forEach((w) => gsap.from(w, { y: reduce ? 0 : 60, autoAlpha: 0, duration: 1.3, ease: 'expo.out', scrollTrigger: { trigger: w, start: 'top 85%', once: true } }));
+      });
     }
 
     /* --- Anatomie vůně: připnutá scroll scéna --- */

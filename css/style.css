@@ -1299,10 +1299,11 @@ dialog::backdrop { background: rgba(0, 0, 0, .78); }
 }
 .lumen__grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 6vw, 6rem); align-items: center; }
 .lumen__bottles { position: relative; display: flex; justify-content: center; align-items: flex-end; min-height: 380px; }
-.lumen__bottles .bottle { width: min(28%, 170px); filter: drop-shadow(0 30px 30px rgba(0, 0, 0, .5)); }
-.lumen__bottles .bottle:nth-child(1) { translate: 18% 6%; rotate: -4deg; }
-.lumen__bottles .bottle:nth-child(2) { z-index: 2; width: min(36%, 220px); }
-.lumen__bottles .bottle:nth-child(3) { translate: -18% 6%; rotate: 4deg; }
+.lumen__item { position: relative; width: min(28%, 170px); }
+.lumen__item .bottle { display: block; filter: drop-shadow(0 30px 30px rgba(0, 0, 0, .5)); }
+.lumen__item:nth-child(1) { translate: 18% 6%; rotate: -4deg; }
+.lumen__item:nth-child(2) { z-index: 2; width: min(36%, 220px); }
+.lumen__item:nth-child(3) { translate: -18% 6%; rotate: 4deg; }
 .lumen__text { display: grid; gap: 1.25rem; justify-items: start; }
 .lumen__text .section__title em { color: var(--gold); }
 .lumen__lead { color: var(--muted); max-width: 46ch; font-size: 1.1rem; }
@@ -1455,3 +1456,58 @@ img.bottle.bottle--shot.is-ready { opacity: 1; }
 
 /* Karty: odkrytí masky drží fotku uvnitř */
 .card__open { transform-origin: 50% 70%; }
+
+/* 9h. TŘI SVĚTY a fotky flakonů z 3D modelu ------------------------------------ */
+/* Fotka z 3D modelu (fx.js ji vloží do [data-shot]); okraje se rozplynou do pozadí */
+[data-shot] { position: relative; }
+[data-shot] > .shot {
+  position: absolute; left: 50%; top: 50%; height: 146%; width: auto; max-width: none; translate: -50% -51%; pointer-events: none;
+  -webkit-mask-image: radial-gradient(closest-side, #000 58%, transparent 100%); mask-image: radial-gradient(closest-side, #000 58%, transparent 100%);
+  opacity: 0; transition: opacity 1.4s var(--ease);
+}
+[data-shot].has-shot > .shot { opacity: 1; }
+[data-shot] > svg.bottle { transition: opacity .9s var(--ease); }
+[data-shot].has-shot > svg.bottle { opacity: 0; }
+
+.worlds { position: relative; background: #060608; color: var(--text); overflow: hidden; border-block: 1px solid var(--line); }
+.worlds__pin { position: relative; padding-block: var(--space-section); }
+.worlds__head { width: min(100% - var(--gutter) * 2, var(--container)); margin-inline: auto; }
+.worlds__title { font-family: var(--font-display); font-weight: 400; font-size: clamp(2.2rem, 5vw, 4.2rem); line-height: 1.05; margin-top: .75rem; }
+.worlds__title em { color: var(--rose); }
+.worlds__track { display: grid; gap: clamp(3rem, 8vw, 6rem); margin-top: clamp(2rem, 5vw, 4rem); padding-inline: var(--gutter); }
+.world {
+  --glow: 227, 120, 150; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center; gap: clamp(1.5rem, 4vw, 4rem); isolation: isolate;
+}
+.world--kord { --glow: 70, 120, 230; }
+.world--lumen { --glow: 230, 170, 80; }
+.world__big {
+  position: absolute; z-index: -1; left: 50%; top: 50%; translate: -50% -50%; pointer-events: none; white-space: nowrap;
+  font-family: var(--font-display); font-size: clamp(7rem, 24vw, 26rem); line-height: 1; letter-spacing: .04em;
+  color: transparent; -webkit-text-stroke: 1px rgba(var(--glow), .22); font-variation-settings: "opsz" 96;
+}
+.world__media { aspect-ratio: 720 / 810; width: min(100%, 560px); justify-self: center; display: grid; place-items: center; }
+.world__media::before { content: ""; position: absolute; inset: 8%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--glow), .35), transparent); filter: blur(30px); }
+.world__media > svg.bottle { width: 42%; }
+.world__media > .shot { height: 100%; width: 100%; translate: -50% -50%; object-fit: cover; }
+.world__text { display: grid; gap: 1rem; justify-items: start; max-width: 34rem; }
+.world__num { font-family: var(--font-display); font-size: 1.1rem; letter-spacing: .1em; color: var(--muted-light); }
+.world__num span { color: rgb(var(--glow)); }
+.world__name { font-family: var(--font-display); font-weight: 400; font-size: clamp(3rem, 7vw, 6rem); line-height: .95; letter-spacing: .12em; }
+.world__lead { color: var(--muted); font-size: 1.1rem; max-width: 42ch; }
+.world__notes { font-size: .72rem; font-weight: 500; letter-spacing: .28em; text-transform: uppercase; color: rgb(var(--glow)); }
+.world .btn { margin-top: .75rem; }
+.worlds__progress { display: none; }
+
+/* Desktop: sekce se připne a světy jedou vodorovně (posun řídí fx.js) */
+.worlds.is-pinned .worlds__pin { height: 100vh; height: 100svh; padding-block: 0; display: grid; grid-template-rows: auto 1fr; grid-template-columns: 100%; align-content: start; overflow: hidden; padding-top: calc(var(--header-h) + 2.5rem); }
+.worlds.is-pinned .worlds__track { justify-self: start; display: flex; gap: 0; margin-top: 0; padding-inline: 0 6vw; width: max-content; align-items: center; will-change: transform; }
+.worlds.is-pinned .world { width: 86vw; height: 100%; padding-inline: 7vw 2vw; }
+.worlds.is-pinned .world__media { width: min(100%, 64vh); }
+.worlds.is-pinned .worlds__progress { display: block; position: absolute; left: var(--gutter); right: var(--gutter); bottom: 2rem; height: 1px; background: rgba(255, 255, 255, .14); }
+.worlds__progress span { display: block; height: 100%; background: linear-gradient(90deg, var(--rose), var(--sky), var(--gold)); transform: scaleX(0); transform-origin: left; }
+@media (max-width: 860px) {
+  .world { grid-template-columns: 1fr; }
+  .world__media { width: min(100%, 420px); }
+  .world__big { top: 30%; }
+}

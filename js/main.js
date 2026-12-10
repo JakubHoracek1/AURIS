@@ -1144,7 +1144,7 @@
   /* ==========================================================================
      Boční navigace po sekcích (tečky vpravo)
      ========================================================================== */
-  const dotSections = [['uvod', 'Úvod'], ['manifest', 'Manifest'], ['parfemy', 'Parfémy'], ['anatomie', 'Anatomie'], ['lumen', 'LUMEN'],
+  const dotSections = [['uvod', 'Úvod'], ['manifest', 'Manifest'], ['svety', 'Kolekce'], ['parfemy', 'Parfémy'], ['anatomie', 'Anatomie'], ['lumen', 'LUMEN'],
     ['najit', 'Najít vůni'], ['atelier', 'Ateliér'], ['pribeh', 'Příběh'], ['recenze', 'Recenze'], ['faq', 'Otázky'], ['kontakt', 'Newsletter']]
     .filter(([id]) => document.getElementById(id));
   const dotsNav = document.createElement('nav');
